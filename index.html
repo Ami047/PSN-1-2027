@@ -852,7 +852,54 @@
                 const bil = findField(r, ["BIL"]);
                 const kod = rawKod ? (String(rawKod).match(/^\d+$/) ? `PPT-${rawKod}` : String(rawKod).trim()) : `${sumberTab.substring(0, 4).toUpperCase()}-${bil || (idx + 1)}`;
 
-                const tajuk = findField(r, ["TAJUK PROJEK", "TAJUK PEROLEHAN", "NAMA PROJEK", "TAJUK", "PERIHAL", "BUTIRAN", "SKOP", "PROJEK", "PERKARA", "PROGRAM"]);
+                // Pengesanan pintar Sub-Projek vs Projek Induk (khusus untuk tab Projek DE 2027 yang mempunyai 2 lajur tajuk)
+                const titleExclude = [
+                    "KOD", "STATUS", "TARIKH", "KAEDAH", "NO.", "NO ", "BIL", "LOKASI", "UNIT",
+                    "PEGAWAI", "PIC", "KONTRAKTOR", "PEMBEKAL", "SYARIKAT", "VENDOR",
+                    "PERUNTUKAN", "ANGGARAN", "SILING", "KOS", "NILAI", "TANGGUNGAN",
+                    "PENJIMATAN", "BELANJA", "BAKI", "AMARAN", "CATATAN", "UNJURAN",
+                    "TEMPOH", "JANGKAAN", "SUMBER TAB", "VOT", "OBJEK", "BAHAGIAN", "CAWANGAN"
+                ];
+                const subKeywords = [
+                    "SUB PROJEK", "SUB-PROJEK", "SUBPROJEK", "TAJUK SUB", "NAMA SUB",
+                    "PECAHAN", "TAJUK PEROLEHAN", "NAMA PEROLEHAN", "PEROLEHAN",
+                    "PERIHAL", "BUTIRAN", "SKOP", "KOMPONEN", "AKTIVITI", "PAKEJ",
+                    "KETERANGAN", "DESKRIPSI", "ITEM", "KERJA"
+                ];
+                const mainKeywords = [
+                    "TAJUK PROJEK", "NAMA PROJEK", "TAJUK", "NAMA", "PROJEK", "PERKARA", "PROGRAM"
+                ];
+
+                const titleCandidates = [];
+                Object.keys(r).forEach((k) => {
+                    if (isEmpty(r[k])) return;
+                    const kUp = k.toUpperCase();
+                    if (titleExclude.some(ex => kUp.indexOf(ex) !== -1)) return;
+                    const isIndukKey = kUp.indexOf("INDUK") !== -1;
+                    const isSubKey = !isIndukKey && subKeywords.some(kw => kUp.indexOf(kw) !== -1);
+                    const isMainKey = isIndukKey || mainKeywords.some(kw => kUp.indexOf(kw) !== -1);
+                    if (isSubKey || isMainKey) {
+                        titleCandidates.push({ key: k, val: String(r[k]).trim(), isIndukKey, isSubKey });
+                    }
+                });
+
+                let tajuk = null;
+                let projekInduk = findField(r, ["PROJEK INDUK", "TAJUK INDUK", "NAMA INDUK", "INDUK"]);
+
+                if (titleCandidates.length >= 2) {
+                    // Jika ada 2 atau lebih lajur tajuk (cth: Projek Induk + Sub-Projek dalam tab DE), utamakan lajur Sub-Projek / lajur kedua
+                    const subCand = titleCandidates.find(c => c.isSubKey) || titleCandidates[titleCandidates.length - 1];
+                    const indukCand = titleCandidates.find(c => c.key !== subCand.key && (c.isIndukKey || !c.isSubKey)) || titleCandidates[0];
+                    tajuk = subCand.val;
+                    if (!projekInduk && indukCand && indukCand.val !== tajuk) {
+                        projekInduk = indukCand.val;
+                    }
+                } else if (titleCandidates.length === 1) {
+                    tajuk = titleCandidates[0].val;
+                } else {
+                    tajuk = projekInduk;
+                }
+
                 const rawLokasi = findField(r, ["LOKASI / UNIT", "LOKASI / BAHAGIAN", "LOKASI", "UNIT", "BAHAGIAN", "CAWANGAN"]);
                 const lokasi = normalizeLokasi(rawLokasi);
                 const pegawai = findField(r, ["PEGAWAI", "PIC", "PENYELIA"]);
@@ -906,7 +953,7 @@
                 }
 
                 allProjects.push({
-                    sumberTab, kod, tajuk, lokasi, pegawai, kaedah, kontraktor,
+                    sumberTab, kod, tajuk, projekInduk, lokasi, pegawai, kaedah, kontraktor,
                     peruntukanAsal, peruntukanDipinda, peruntukanEfektif,
                     kosSebenar, tanggungan, penjimatan, belanja, baki, pctBelanja,
                     statusProjek, statusPerolehan, tarikhMula, tarikhSiap, catatan,
@@ -972,6 +1019,7 @@
                 const mSea = q === "" ||
                     String(p.kod || "").toLowerCase().includes(q) ||
                     String(p.tajuk || "").toLowerCase().includes(q) ||
+                    String(p.projekInduk || "").toLowerCase().includes(q) ||
                     String(p.lokasi || "").toLowerCase().includes(q) ||
                     String(p.kontraktor || "").toLowerCase().includes(q) ||
                     String(p.sumberTab || "").toLowerCase().includes(q);
@@ -1092,7 +1140,10 @@
                         <div class="font-bold text-xs text-teal-800">${p.kod}</div>
                         <div class="text-[10px] font-semibold text-slate-400 mt-0.5">${p.sumberTab}</div>
                     </td>
-                    <td class="px-4 py-3.5 align-top text-xs text-slate-700 min-w-[280px] max-w-[360px] whitespace-normal break-words leading-relaxed font-medium">${p.tajuk || '-'}</td>
+                    <td class="px-4 py-3.5 align-top text-xs text-slate-700 min-w-[280px] max-w-[360px] whitespace-normal break-words leading-relaxed font-medium">
+                        <div>${p.tajuk || '-'}</div>
+                        ${p.projekInduk && p.projekInduk !== p.tajuk ? `<div class="text-[10px] text-slate-400 font-normal mt-1"><i class="fas fa-diagram-project mr-1"></i>Induk: ${p.projekInduk}</div>` : ''}
+                    </td>
                     <td class="px-4 py-3.5 align-top text-xs whitespace-nowrap">
                         <div class="font-bold text-slate-700">${p.lokasi}</div>
                         <div class="text-[10px] text-slate-400">${p.pegawai || 'Pegawai belum diisi'}</div>
@@ -1121,11 +1172,11 @@
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50";
                 tr.innerHTML = `
-                    <td class="px-4 py-3">
+                    <td class="px-4 py-3 align-top min-w-[220px] max-w-[280px] whitespace-normal break-words">
                         <div class="font-bold text-xs text-slate-800">${p.kod}</div>
-                        <div class="text-[10px] text-slate-400 max-w-[180px] truncate">${p.tajuk || '-'}</div>
+                        <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${p.tajuk || '-'}</div>
                     </td>
-                    <td class="px-4 py-3 text-right text-xs font-mono">${formatRM(p.peruntukanAsal)}</td>
+                    <td class="px-4 py-3 align-top text-right text-xs font-mono whitespace-nowrap">${formatRM(p.peruntukanAsal)}</td>
                     <td class="px-4 py-3 text-right text-xs font-mono text-slate-500">${p.peruntukanDipinda > 0 ? formatRM(p.peruntukanDipinda) : '-'}</td>
                     <td class="px-4 py-3 text-right text-xs font-mono font-bold text-indigo-700">${p.kosSebenar > 0 ? formatRM(p.kosSebenar) : '-'}</td>
                     <td class="px-4 py-3 text-right text-xs font-mono text-slate-500">${p.tanggungan > 0 ? formatRM(p.tanggungan) : '-'}</td>
