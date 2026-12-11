@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>PSN Projek 2027 | Dashboard Pemantauan Perolehan & Projek</title>
+
+    <!-- PWA & Mobile App Meta Tags -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PSN 2027">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="description" content="Aplikasi PWA Pemantauan Perolehan & Projek Pusat Sains Negara 2027">
+
+    <link id="pwa-manifest" rel="manifest" href="">
+    <link id="pwa-favicon" rel="icon" type="image/png" href="Twin Logo (Main Version)_2.png">
+    <link id="pwa-apple-icon" rel="apple-touch-icon" href="Twin Logo (Main Version)_2.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .tab-content { display: none; animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .kpi-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .kpi-card:active { transform: scale(0.98); }
+        @media (min-width: 1024px) {
+            .kpi-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 18px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+            }
+        }
+
+        table th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(6px);
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+        }
+
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+
+        #sidebar-overlay { display: none; }
+        #sidebar-overlay.active { display: block; }
+        @media (max-width: 1023px) {
+            #sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                z-index: 50;
+            }
+            #sidebar.open { transform: translateX(0); }
+        }
+
+        #toast-container {
+            position: fixed;
+            bottom: 84px;
+            right: 16px;
+            z-index: 100;
+            pointer-events: none;
+        }
+        @media (min-width: 1024px) {
+            #toast-container { bottom: 24px; right: 24px; }
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800 select-none md:select-auto">
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="flex flex-col gap-2 items-end"></div>
+
+    <!-- iOS / iPad PWA Install Guide Modal -->
+    <div id="ios-install-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 relative">
+            <button onclick="closeIosModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-2xl mb-4">
+                <i class="fas fa-mobile-screen-button"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-800 mb-2">Pasang Aplikasi PSN 2027</h3>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                Pasang di iPad atau iPhone anda untuk paparan skrin penuh seperti aplikasi rasmi:
+            </p>
+            <ol class="space-y-3 text-xs text-slate-700 font-medium mb-6">
+                <li class="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0">1</span>
+                    <span>Tekan ikon <strong>Kongsi (Share)</strong> <i class="fas fa-arrow-up-from-bracket text-teal-600 mx-1"></i> di pelayar Safari anda.</span>
+                </li>
+                <li class="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0">2</span>
+                    <span>Pilih <strong>"Add to Home Screen"</strong> (Tambah ke Skrin Utama).</span>
+                </li>
+                <li class="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0">3</span>
+                    <span>Tekan <strong>Add / Tambah</strong>. Selesai!</span>
+                </li>
+            </ol>
+            <button onclick="closeIosModal()" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors">
+                Faham, Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 md:w-72 bg-gradient-to-b from-slate-900 to-slate-950 text-white flex flex-col h-full flex-shrink-0 z-50 transition-transform duration-300 shadow-2xl pt-safe" id="sidebar">
+        <button class="absolute top-4 right-4 text-slate-400 hover:text-white lg:hidden p-2" onclick="toggleSidebar()">
+            <i class="fas fa-times text-xl"></i>
+        </button>
+
+        <div class="p-5 border-b border-slate-800/50 flex flex-col items-center gap-3 mt-4 lg:mt-0">
+            <!-- PLATFORM MUAT NAIK LOGO -->
+            <div class="bg-white/95 border border-white/10 p-2 rounded-xl w-full flex justify-center shadow-inner cursor-pointer hover:bg-white transition-all group relative" onclick="document.getElementById('logo-upload').click()" title="Klik untuk tukar logo">
+                <img id="dashboard-logo" src="Twin Logo (Main Version)_2.png" alt="Logo MOSTI & PSN" class="h-14 md:h-16 object-contain transition-transform group-hover:scale-105" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMjAgODAiPjxyZWN0IHdpZHRoPSIyMjAiIGhlaWdodD0iODAiIHJ4PSI4IiBmaWxsPSIjZjhmYWZjIi8+PHRleHQgeD0iMTEwIiB5PSIzNiIgZm9udC1mYW1pbHk9IkludGVyLCBzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjEzIiBmaWxsPSIjMGYxNzJhIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5NT1NUSSAmIFBTTjwvdGV4dD48dGV4dCB4PSIxMTAiIHkPSIxOCIgZm9udC1mYW1pbHk9IkludGVyLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjkiIGZpbGw9IiMwZDk0ODgiIHRleH0+PC90ZXh0Pjx0ZXh0IHg9IjExMCIgeT0iNTYiIGZvbnQtZmFtaWx5PSJJbnRlciwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMCIgZmlsbD0iIzBkOTQ4OCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+S2xpayB1bnR1ayBNdWF0IE5haWsgTG9nbzwvdGV4dD48L3N2Zz4='">
+                <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-slate-900/75 rounded-xl text-[10px] font-bold tracking-wider transition-opacity backdrop-blur-sm text-center px-2 text-white">
+                    <span><i class="fas fa-camera block mb-1 text-base"></i> TUKAR LOGO</span>
+                </div>
+            </div>
+            <input type="file" id="logo-upload" accept="image/*" class="hidden">
+
+            <div class="text-center mt-1">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-300 text-[10px] font-bold mb-1">
+                    <i class="fas fa-calendar-check"></i> PELAN 2027 (v9)
+                </div>
+                <h1 class="text-sm md:text-base font-extrabold leading-tight uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-teal-300 to-cyan-300">PSN Dashboard</h1>
+                <p class="text-[10px] text-slate-400 font-medium tracking-wide">PEROLEHAN & PROJEK 2027</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-4 space-y-1.5 px-3">
+            <button data-tab="tab-utama" class="nav-btn active-tab w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-semibold bg-teal-600 text-white shadow-lg shadow-teal-500/30 transition-all">
+                <i class="fas fa-chart-pie w-5 text-center text-teal-100"></i> Dashboard Utama
+            </button>
+            <button data-tab="tab-jadual" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-all">
+                <i class="fas fa-list-ul w-5 text-center"></i> Senarai Projek
+            </button>
+
+            <div class="pt-4 pb-1.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Modul 2027</div>
+            <button data-tab="tab-kewangan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-all">
+                <i class="fas fa-wallet w-5 text-center"></i> Status Kewangan
+            </button>
+            <button data-tab="tab-perolehan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-all">
+                <i class="fas fa-file-signature w-5 text-center"></i> Perolehan & Unjuran
+            </button>
+            <button data-tab="tab-lokasi" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-all">
+                <i class="fas fa-building-user w-5 text-center"></i> Lokasi & Pegawai
+            </button>
+
+            <div class="pt-4 pb-1.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Integriti</div>
+            <button data-tab="tab-dq" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-all">
+                <i class="fas fa-shield-halved w-5 text-center"></i> Data Quality
+            </button>
+        </nav>
+
+        <!-- PWA Install & Status -->
+        <div class="p-4 bg-slate-950/90 border-t border-slate-800/60 space-y-3 pb-safe">
+            <button id="btn-install-pwa" onclick="triggerPwaInstall()" class="w-full py-2.5 px-3 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-teal-900/40 transition-all active:scale-95">
+                <i class="fas fa-download"></i>
+                <span id="pwa-btn-text">Pasang Aplikasi (PWA)</span>
+            </button>
+
+            <div>
+                <div class="text-[10px] text-slate-500 font-medium flex justify-between items-center">
+                    <span>Sumber Data 2027:</span>
+                    <span id="mode-badge" class="text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded font-bold">PRATONTON</span>
+                </div>
+                <div id="last-updated" class="font-bold text-[11px] text-amber-400 mt-1 flex items-center gap-2">
+                    <i class="fas fa-circle-notch fa-spin"></i> MEMUATKAN...
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        <!-- HEADER -->
+        <header class="glass-header border-b border-slate-200 min-h-[64px] flex items-center justify-between px-4 lg:px-6 shrink-0 z-10 shadow-sm pt-safe gap-2">
+            <div class="flex items-center gap-2 lg:gap-3 min-w-0">
+                <button class="lg:hidden text-slate-600 hover:text-teal-600 p-2 -ml-2 transition-colors rounded-lg active:bg-slate-100" onclick="toggleSidebar()" aria-label="Menu">
+                    <i class="fas fa-bars text-lg"></i>
+                </button>
+                <h2 class="text-base lg:text-xl font-extrabold text-slate-800 tracking-tight truncate" id="page-title">
+                    Dashboard Utama
+                </h2>
+            </div>
+
+            <!-- Global Filters + Sync -->
+            <div class="flex items-center gap-2 max-w-[66%] lg:max-w-[75%]">
+                <div class="flex items-center gap-1.5 lg:gap-2 overflow-x-auto py-1 hide-scrollbar" style="-webkit-overflow-scrolling: touch;">
+                    <select id="f-tab" class="global-filter text-[11px] lg:text-xs font-bold border border-teal-300 text-teal-800 rounded-lg py-1.5 px-2 lg:px-3 bg-teal-50/70 focus:ring-2 focus:ring-teal-500/40 outline-none shadow-sm shrink-0">
+                        <option value="ALL">Semua Kategori / Tab</option>
+                    </select>
+                    <select id="f-lokasi" class="global-filter text-[11px] lg:text-xs font-semibold border border-slate-300 rounded-lg py-1.5 px-2 lg:px-3 bg-white focus:ring-2 focus:ring-teal-500/40 outline-none shadow-sm shrink-0">
+                        <option value="ALL">Semua Lokasi/Unit</option>
+                    </select>
+                    <select id="f-kaedah" class="global-filter text-[11px] lg:text-xs font-semibold border border-slate-300 rounded-lg py-1.5 px-2 lg:px-3 bg-white focus:ring-2 focus:ring-teal-500/40 outline-none shadow-sm shrink-0">
+                        <option value="ALL">Semua Kaedah</option>
+                    </select>
+                    <select id="f-status" class="global-filter text-[11px] lg:text-xs font-semibold border border-slate-300 rounded-lg py-1.5 px-2 lg:px-3 bg-white focus:ring-2 focus:ring-teal-500/40 outline-none shadow-sm shrink-0">
+                        <option value="ALL">Semua Status</option>
+                    </select>
+                </div>
+
+                <button id="btn-sync" onclick="fetchAPIData(true)" title="Segerak data live 2027" class="shrink-0 w-9 h-9 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition-all active:scale-90 border border-teal-200/70">
+                    <i id="sync-icon" class="fas fa-rotate text-sm"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTENT AREA -->
+        <div class="flex-1 overflow-y-auto p-3 md:p-6 lg:p-8 pb-24 lg:pb-8 scroll-smooth" id="main-scroll-area" style="-webkit-overflow-scrolling: touch;">
+
+            <!-- Banner Makluman jika mod pratonton -->
+            <div id="preview-banner" class="hidden mb-5 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 lg:p-4 flex items-start gap-3 text-xs text-amber-900 shadow-sm">
+                <i class="fas fa-circle-info text-amber-600 text-base mt-0.5 shrink-0"></i>
+                <div>
+                    <span class="font-bold">Mod Pratonton Data 2027:</span> Sambungan langsung Google Sheets sedang tidak tersedia, jadi paparan ini menggunakan data pratonton awal. Tekan butang <strong>Sync (🔄)</strong> di atas kanan untuk menyambung semula secara <strong>LIVE</strong>.
+                </div>
+            </div>
+
+            <!-- TAB 1: DASHBOARD UTAMA -->
+            <div id="tab-utama" class="tab-content active space-y-6">
+                <!-- Pecahan Pantas Mengikut Kategori / Tab -->
+                <div id="tab-chips-bar" class="flex flex-wrap items-center gap-2"></div>
+
+                <!-- Status Projek KPIs -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 lg:gap-5">
+                    <div class="bg-gradient-to-br from-teal-50 to-white rounded-2xl p-4 lg:p-5 shadow-sm border border-teal-100 kpi-card relative overflow-hidden">
+                        <div class="absolute right-0 top-0 opacity-5 text-teal-900 text-5xl lg:text-6xl -mt-1 -mr-1"><i class="fas fa-layer-group"></i></div>
+                        <div class="text-[10px] lg:text-xs font-bold text-teal-600 uppercase tracking-wider mb-1">Jumlah Projek 2027</div>
+                        <div class="text-2xl lg:text-4xl font-black text-slate-800" id="kpi-total">0</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-amber-50 to-white rounded-2xl p-4 lg:p-5 shadow-sm border border-amber-100 kpi-card relative overflow-hidden">
+                        <div class="absolute right-0 top-0 opacity-5 text-amber-900 text-5xl lg:text-6xl -mt-1 -mr-1"><i class="fas fa-compass-drafting"></i></div>
+                        <div class="text-[10px] lg:text-xs font-bold text-amber-600 uppercase tracking-wider mb-1">Perancangan / Iklan</div>
+                        <div class="text-2xl lg:text-4xl font-black text-amber-700" id="kpi-rancang">0</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-sky-50 to-white rounded-2xl p-4 lg:p-5 shadow-sm border border-sky-100 kpi-card relative overflow-hidden">
+                        <div class="absolute right-0 top-0 opacity-5 text-sky-900 text-5xl lg:text-6xl -mt-1 -mr-1"><i class="fas fa-person-digging"></i></div>
+                        <div class="text-[10px] lg:text-xs font-bold text-sky-600 uppercase tracking-wider mb-1">Dalam Pelaksanaan</div>
+                        <div class="text-2xl lg:text-4xl font-black text-sky-700" id="kpi-aktif">0</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-4 lg:p-5 shadow-sm border border-emerald-100 kpi-card relative overflow-hidden">
+                        <div class="absolute right-0 top-0 opacity-5 text-emerald-900 text-5xl lg:text-6xl -mt-1 -mr-1"><i class="fas fa-circle-check"></i></div>
+                        <div class="text-[10px] lg:text-xs font-bold text-emerald-600 uppercase tracking-wider mb-1">Projek Siap</div>
+                        <div class="text-2xl lg:text-4xl font-black text-emerald-700" id="kpi-siap">0</div>
+                    </div>
+                </div>
+
+                <!-- Kewangan KPIs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 kpi-card">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-coins text-teal-600"></i> Peruntukan 2027
+                        </div>
+                        <div class="text-lg font-black text-slate-800 truncate" id="kpi-alloc">RM 0.00</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 kpi-card">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-file-invoice-dollar text-indigo-600"></i> Kos Sebenar
+                        </div>
+                        <div class="text-lg font-black text-indigo-700 truncate" id="kpi-kos">RM 0.00</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 kpi-card">
+                        <div class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-money-check-dollar"></i> Belanja / Dibayar
+                        </div>
+                        <div class="text-lg font-black text-emerald-600 truncate" id="kpi-belanja">RM 0.00</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100 kpi-card">
+                        <div class="text-[10px] font-bold text-orange-600 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-scale-unbalanced"></i> Baki Belum Bayar
+                        </div>
+                        <div class="text-lg font-black text-orange-600 truncate" id="kpi-baki">RM 0.00</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-cyan-100 kpi-card sm:col-span-2 lg:col-span-1">
+                        <div class="text-[10px] font-bold text-cyan-600 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-piggy-bank"></i> Jumlah Penjimatan
+                        </div>
+                        <div class="text-lg font-black text-cyan-700 truncate" id="kpi-jimat">RM 0.00</div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-chart-pie text-teal-600"></i> Kaedah Perolehan</h3>
+                        <div class="relative h-52 lg:h-60 w-full"><canvas id="chartKaedah"></canvas></div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-layer-group text-teal-600"></i> Peruntukan (RM) Mengikut Kategori / Tab</h3>
+                        <div class="relative h-52 lg:h-60 w-full"><canvas id="chartKategori"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Panel Pemantauan Amaran Kontrak & Jadual (Khusus Bekalan & Perkhidmatan) -->
+                <div id="contract-alert-panel" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-rose-200/80 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-bell text-rose-600"></i> Pemantauan Amaran Kontrak & Jadual
+                            <span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">Bekalan & Perkhidmatan</span>
+                        </h3>
+                        <button onclick="switchTab('tab-perolehan')" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg transition-colors">
+                            Lihat Semua di Perolehan <i class="fas fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] font-bold text-rose-700 uppercase">Kontrak Kritikal</div>
+                            <div class="text-xl font-black text-rose-700 mt-0.5" id="alert-kritikal">0</div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] font-bold text-amber-800 uppercase">Amaran Tamat</div>
+                            <div class="text-xl font-black text-amber-700 mt-0.5" id="alert-amaran">0</div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] font-bold text-emerald-700 uppercase">Kontrak Selamat</div>
+                            <div class="text-xl font-black text-emerald-700 mt-0.5" id="alert-selamat">0</div>
+                        </div>
+                        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] font-bold text-orange-700 uppercase">Amaran Jadual</div>
+                            <div class="text-xl font-black text-orange-700 mt-0.5" id="alert-jadual">0</div>
+                        </div>
+                    </div>
+                    <div id="critical-contract-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- TAB 2: SENARAI PROJEK -->
+            <div id="tab-jadual" class="tab-content space-y-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-185px)] lg:h-[calc(100vh-145px)]">
+                    <div class="p-3 lg:p-4 bg-white border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-3">
+                        <div class="relative w-full sm:w-1/2">
+                            <i class="fas fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                            <input type="text" id="search-project" placeholder="Cari Kod, Tajuk Projek, Lokasi atau Kontraktor..." class="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/40 outline-none bg-slate-50 focus:bg-white">
+                        </div>
+                        <div class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full self-start sm:self-auto">
+                            <span id="table-count">0</span> Projek Dipaparkan
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-auto" style="-webkit-overflow-scrolling: touch;">
+                        <table class="w-full text-sm text-left whitespace-nowrap lg:whitespace-normal min-w-[1120px]">
+                            <thead class="text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm z-10">
+                                <tr>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Kod Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Tajuk Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Lokasi / Pegawai</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Kaedah</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Peruntukan (RM)</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Status Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Mula</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Siap</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Catatan / Unjuran</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-jadual" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: KEWANGAN -->
+            <div id="tab-kewangan" class="tab-content space-y-6">
+                <div class="bg-white p-4 lg:p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-chart-column text-teal-600"></i> Peruntukan vs Kos Sebenar vs Belanja (Top 15 Projek)</h3>
+                    <div class="relative h-56 lg:h-72 w-full overflow-x-auto">
+                        <div class="min-w-[640px] h-full"><canvas id="chartKewangan"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 lg:p-5 border-b border-slate-100 font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-table-list text-teal-600"></i> Rekod Kewangan Terperinci 2027
+                    </div>
+                    <div class="overflow-x-auto max-h-[500px]" style="-webkit-overflow-scrolling: touch;">
+                        <table class="w-full text-sm text-left whitespace-nowrap min-w-[920px]">
+                            <thead class="text-[10px] lg:text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm">
+                                <tr>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Kod Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Peruntukan Asal</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Dipinda</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Kos Sebenar</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Tanggungan</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Penjimatan</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Belanja / Dibayar</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Baki Belum Bayar</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-center">% Belanja</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-kewangan" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: PEROLEHAN & UNJURAN -->
+            <div id="tab-perolehan" class="tab-content space-y-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 lg:gap-4">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Sebut Harga</div>
+                        <div class="text-2xl font-black text-teal-700 mt-1" id="p-sebutharga">0</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Lantikan Terus</div>
+                        <div class="text-2xl font-black text-indigo-700 mt-1" id="p-lantikan">0</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Pembelian Terus</div>
+                        <div class="text-2xl font-black text-amber-600 mt-1" id="p-pembelian">0</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tender / Lain-lain</div>
+                        <div class="text-2xl font-black text-slate-800 mt-1" id="p-tender">0</div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Amaran Kontrak (Khusus Bekalan & Perkhidmatan) -->
+                <div id="perolehan-alert-strip" class="hidden grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="bg-rose-50/90 rounded-xl p-3 border border-rose-200 flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-rose-700"><i class="fas fa-triangle-exclamation mr-1.5"></i>Kritikal</span>
+                        <span class="text-base font-black text-rose-800" id="pa-kritikal">0</span>
+                    </div>
+                    <div class="bg-amber-50/90 rounded-xl p-3 border border-amber-200 flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-amber-800"><i class="fas fa-clock mr-1.5"></i>Amaran</span>
+                        <span class="text-base font-black text-amber-800" id="pa-amaran">0</span>
+                    </div>
+                    <div class="bg-emerald-50/90 rounded-xl p-3 border border-emerald-200 flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-emerald-700"><i class="fas fa-shield-check mr-1.5"></i>Selamat</span>
+                        <span class="text-base font-black text-emerald-800" id="pa-selamat">0</span>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-600"><i class="fas fa-minus-circle mr-1.5"></i>Tiada Rekod</span>
+                        <span class="text-base font-black text-slate-700" id="pa-tiada">0</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto max-h-[520px]" style="-webkit-overflow-scrolling: touch;">
+                        <table id="table-perolehan" class="w-full text-sm text-left whitespace-nowrap min-w-[1320px]">
+                            <thead class="text-[10px] lg:text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm">
+                                <tr>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Kod & Tajuk Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Kaedah Perolehan</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Kontraktor</th>
+                                    <th class="col-kontrak-alert px-4 py-3.5 border-b border-slate-200">Jangkaan Pelawaan / SST</th>
+                                    <th class="col-kontrak-alert px-4 py-3.5 border-b border-slate-200">Amaran Jadual</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Status Perolehan / Kontrak</th>
+                                    <th class="col-kontrak-alert px-4 py-3.5 border-b border-slate-200">Tamat Kontrak Sedia Ada</th>
+                                    <th class="col-kontrak-alert px-4 py-3.5 border-b border-slate-200">Baki Hari</th>
+                                    <th class="col-kontrak-alert px-4 py-3.5 border-b border-slate-200">Amaran Tamat Kontrak</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Mula</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Siap</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Catatan / Unjuran</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-perolehan" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: LOKASI & PEGAWAI -->
+            <div id="tab-lokasi" class="tab-content space-y-6">
+                <div class="bg-gradient-to-r from-teal-900 to-cyan-800 rounded-2xl p-5 lg:p-7 text-white shadow-lg flex items-center justify-between relative overflow-hidden">
+                    <div class="absolute right-0 top-0 opacity-10 text-[7rem] -mt-4 -mr-4"><i class="fas fa-building"></i></div>
+                    <div class="relative z-10">
+                        <h2 class="text-lg lg:text-2xl font-black mb-1">Pecahan Lokasi / Unit 2027</h2>
+                        <p class="text-teal-100 text-xs lg:text-sm font-medium">Pilih lokasi (PSNKL atau PSNCWU) untuk semakan projek terperinci.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-1 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col h-[240px] lg:h-[480px]">
+                        <div class="p-3.5 border-b border-slate-100 font-bold text-sm text-slate-800"><i class="fas fa-map-location-dot text-teal-600 mr-2"></i> Senarai Lokasi / Unit</div>
+                        <div class="flex-1 overflow-y-auto p-2.5 space-y-1.5" id="lokasi-list-container"></div>
+                    </div>
+                    <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm p-4 lg:p-6 min-h-[300px] lg:h-[480px] overflow-y-auto" id="lokasi-detail-container">
+                        <div class="text-center text-slate-400 mt-16 flex flex-col items-center">
+                            <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-3"><i class="fas fa-hand-pointer text-2xl"></i></div>
+                            <p class="font-medium text-sm">Pilih Lokasi / Unit untuk melihat senarai projek.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: DATA QUALITY -->
+            <div id="tab-dq" class="tab-content space-y-6">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-xs lg:text-sm uppercase tracking-wider border-b border-slate-100 pb-3 mb-4 flex items-center gap-2"><i class="fas fa-table-cells text-teal-600"></i> Status Imbasan Tab Google Sheets 2027</h3>
+                    <div id="sheet-status-box" class="text-xs text-slate-500">Menunggu sambungan API...</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-xs lg:text-sm uppercase tracking-wider border-b border-slate-100 pb-3 mb-4 flex items-center gap-2"><i class="fas fa-shield-check text-teal-600"></i> Semakan Kelengkapan Data 2027</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="dq-summary"></div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto max-h-[480px]">
+                        <table class="w-full text-sm text-left min-w-[520px]">
+                            <thead class="text-[10px] lg:text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm">
+                                <tr>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-40">Kod Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200">Medan Belum Diisi / Isu</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-28">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-dq" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- MOBILE / IPAD BOTTOM NAVIGATION BAR -->
+        <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 flex justify-around items-center px-1 pt-2 pb-safe z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+            <button data-tab="tab-utama" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 text-teal-600 font-bold text-[10px] gap-1">
+                <i class="fas fa-chart-pie text-lg"></i><span>Utama</span>
+            </button>
+            <button data-tab="tab-jadual" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 text-slate-400 font-medium text-[10px] gap-1">
+                <i class="fas fa-list-ul text-lg"></i><span>Projek</span>
+            </button>
+            <button data-tab="tab-kewangan" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 text-slate-400 font-medium text-[10px] gap-1">
+                <i class="fas fa-wallet text-lg"></i><span>Kewangan</span>
+            </button>
+            <button data-tab="tab-perolehan" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 text-slate-400 font-medium text-[10px] gap-1">
+                <i class="fas fa-file-signature text-lg"></i><span>Perolehan</span>
+            </button>
+            <button onclick="toggleSidebar()" class="flex flex-col items-center justify-center py-1 px-2 text-slate-400 font-medium text-[10px] gap-1">
+                <i class="fas fa-ellipsis text-lg"></i><span>Lain</span>
+            </button>
+        </nav>
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. KONFIGURASI API 2027 (SAMBUNGAN LIVE)
+        // ==========================================
+        const APPS_SCRIPT_2027_URL = "https://script.google.com/macros/s/AKfycbwkdHy2IFawOvOkO35UTpv1zu493bJFUlaKzekepmzzwG0okY2XOL823gm5T2Hh2f6V/exec";
+        const CACHE_KEY_2027 = "psn_2027_cache_v3";
+        const CACHE_TIME_2027 = "psn_2027_cache_time_v3";
+
+        // DATA PRATONTON AWAL (Fallback jika sambungan langsung tidak tersedia)
+        const SAMPLE_DATA_2027 = [
+            { "BIL": "1", "KOD PROJEK": "PPUN-2027-01", "TAJUK PROJEK": "Kerja-kerja Baikpulih dan Menaiktaraf Fire Alarm System dan Kerja-kerja Lain Yang Berkaitan Di PSNKL", "LOKASI / UNIT": "PSNKL", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Sebut Harga", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "800,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Feb | SST: Apr | Siap: Sep", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "2", "KOD PROJEK": "PPUN-2027-02", "TAJUK PROJEK": "Kerja-kerja Menaiktaraf Sistem Saliran Bangunan Dan Laluan Pejalan Kaki Serta Lain-lain Kerja Berkaitan Di PSNKL", "LOKASI / UNIT": "PSNKL", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Sebut Harga", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "500,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Jan | SST: Mac | Siap: Jul", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "3", "KOD PROJEK": "PPUN-2027-03", "TAJUK PROJEK": "Kerja-kerja Penggantian Power Module (Inverter) Bagi Water-Cooled Chiller System Serta Kerja-kerja Lain Yang Berkaitan Di PSNKL", "LOKASI / UNIT": "PSNKL", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Sebut Harga", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "500,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Mac | SST: Mei | Siap: Sep", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "4", "KOD PROJEK": "PPUN-2027-04", "TAJUK PROJEK": "Kerja-Kerja Membaikpulih Rumah Pam dan Kolam Water Plaza Termasuk Kemudahan Peralatan Di PSNKL", "LOKASI / UNIT": "PSNKL", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Sebut Harga", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "500,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Mac | SST: Mei | Siap: Okt", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "5", "KOD PROJEK": "PPUN-2027-05", "TAJUK PROJEK": "Kerja-Kerja Membaikpulih Sistem Pendawaian Elektrik Di Galeri Aras 1 PSNKL", "LOKASI / UNIT": "PSNKL", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Lantikan Terus", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "200,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Mac | SST: Mei | Siap: Okt", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "6", "KOD PROJEK": "PPUN-2027-06", "TAJUK PROJEK": "Kerja-kerja Menaiktaraf Sistem Kamera Litar Tertutup (CCTV) Bangunan Di PSNCWU", "LOKASI / UNIT": "PSNCWU (Kedah)", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Sebut Harga", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "500,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Feb | SST: Apr | Siap: Sep", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "7", "KOD PROJEK": "PPUN-2027-07", "TAJUK PROJEK": "Kerja-kerja Penyelenggaraan Sistem Mekanikal Dan Kelengkapan Serta Kerja-kerja Lain Yang Berkaitan di PSNCWU", "LOKASI / UNIT": "PSNCWU (Kedah)", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Lantikan Terus", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "200,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Feb | SST: Apr | Siap: Ogos", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "8", "KOD PROJEK": "PPUN-2027-08", "TAJUK PROJEK": "Kerja-Kerja Penyelenggaraan Dan Baikpulih Sistem Bekalan Elektrik Bangunan Serta Kerja-kerja Lain Yang Berkaitan Di PSNCWU", "LOKASI / UNIT": "PSNCWU (Kedah)", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Lantikan Terus", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "100,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Feb | SST: Apr | Siap: Ogos", "SUMBER TAB": "Projek PPUN 2027" },
+            { "BIL": "9", "KOD PROJEK": "PPUN-2027-09", "TAJUK PROJEK": "Kerja-kerja Naiktaraf Rangkaian IT Di PSNCWU", "LOKASI / UNIT": "PSNCWU (Kedah)", "PEGAWAI": null, "KAEDAH PEROLEHAN": "Pembelian Terus", "KONTRAKTOR": null, "PERUNTUKAN ASAL 2027 (RM)": "50,000.00", "PERUNTUKAN DIPINDA (RM)": null, "KOS SEBENAR (RM)": null, "TANGGUNGAN (RM)": null, "PENJIMATAN (RM)": null, "BELANJA / DIBAYAR (RM)": null, "BAKI BELUM BAYAR (RM)": null, "% BELANJA (VS KOS)": "0.00%", "STATUS PROJEK": "Perancangan", "STATUS (PEROLEHAN / KONTRAK)": "Perancangan", "TARIKH MULA PROJEK": null, "TARIKH SIAP PROJEK": null, "CATATAN / UNJURAN": "Jangkaan — Iklan: Feb | SST: Apr | Siap: Ogos", "SUMBER TAB": "Projek PPUN 2027" }
+        ];
+
+        // ==========================================
+        // 2. PWA MANIFEST & INSTALL
+        // ==========================================
+        let deferredPrompt = null;
+
+        function applyPwaManifest(iconUrl, iconType) {
+            try {
+                const fav = document.getElementById('pwa-favicon');
+                const apple = document.getElementById('pwa-apple-icon');
+                if (fav) fav.href = iconUrl;
+                if (apple) apple.href = iconUrl;
+
+                const manifest = {
+                    name: "Dashboard Perolehan & Projek PSN 2027",
+                    short_name: "PSN 2027",
+                    description: "Sistem Pemantauan Perolehan & Projek Pusat Sains Negara 2027",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#ffffff",
+                    theme_color: "#0f172a",
+                    icons: [
+                        { src: iconUrl, sizes: "192x192", type: iconType, purpose: "any maskable" },
+                        { src: iconUrl, sizes: "512x512", type: iconType, purpose: "any maskable" }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+            } catch (e) {
+                console.warn("PWA manifest warning:", e);
+            }
+        }
+
+        function initPWA() {
+            try {
+                // Ikon sandaran (fallback) jika fail gambar logo tidak ditemui
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><text x="256" y="235" font-family="Arial, sans-serif" font-weight="900" font-size="145" fill="#ffffff" text-anchor="middle">PSN</text><text x="256" y="340" font-family="Arial, sans-serif" font-weight="700" font-size="64" fill="#ccfbf1" text-anchor="middle">PROJEK 27</text></svg>`;
+                const fallbackIconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
+
+                // Cuba jana ikon aplikasi segi empat rasmi daripada logo Jata Negara & PSN
+                let logoSource = "Twin Logo (Main Version)_2.png";
+                try {
+                    const savedLogo = localStorage.getItem('psn_dashboard_logo');
+                    if (savedLogo) logoSource = savedLogo;
+                } catch (e) {}
+
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => {
+                    try {
+                        const size = 512;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+
+                        // Latar putih kemas supaya lencana Jata Negara & logo PSN jelas dan tidak terpotong
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, size, size);
+
+                        const pad = 42;
+                        const maxW = size - pad * 2;
+                        const maxH = size - pad * 2;
+                        const scale = Math.min(maxW / img.width, maxH / img.height);
+                        const drawW = img.width * scale;
+                        const drawH = img.height * scale;
+                        const x = (size - drawW) / 2;
+                        const y = (size - drawH) / 2;
+
+                        ctx.drawImage(img, x, y, drawW, drawH);
+                        const pngIconUrl = canvas.toDataURL("image/png");
+                        applyPwaManifest(pngIconUrl, "image/png");
+                    } catch (canvasErr) {
+                        // Jika kanvas disekat (cth: buka terus dari fail tempatan), guna URL gambar terus
+                        const absUrl = new URL(logoSource, window.location.href).href;
+                        applyPwaManifest(absUrl, "image/png");
+                    }
+                };
+                img.onerror = () => {
+                    applyPwaManifest(fallbackIconUrl, "image/svg+xml");
+                };
+                img.src = logoSource;
+
+                if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+                    document.getElementById('btn-install-pwa').classList.add('hidden');
+                }
+            } catch (e) {
+                console.warn("PWA init warning:", e);
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('btn-install-pwa').classList.remove('hidden');
+            document.getElementById('pwa-btn-text').innerText = "Pasang Aplikasi Sekarang";
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredPrompt = null;
+            document.getElementById('btn-install-pwa').classList.add('hidden');
+            showToast("Aplikasi PSN 2027 berjaya dipasang!", "success");
+        });
+
+        async function triggerPwaInstall() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                await deferredPrompt.userChoice;
+                deferredPrompt = null;
+            } else {
+                document.getElementById('ios-install-modal').classList.remove('hidden');
+                document.getElementById('ios-install-modal').classList.add('flex');
+            }
+        }
+
+        function closeIosModal() {
+            document.getElementById('ios-install-modal').classList.add('hidden');
+            document.getElementById('ios-install-modal').classList.remove('flex');
+        }
+
+        // ==========================================
+        // 3. UI & LOGO HELPERS
+        // ==========================================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebar-overlay').classList.toggle('active');
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const colors = { success: "bg-emerald-600 text-white", error: "bg-rose-600 text-white", info: "bg-slate-800 text-white" };
+            const icons = { success: "fa-check-circle", error: "fa-triangle-exclamation", info: "fa-circle-info" };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2.5 pointer-events-auto transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        const logoImg = document.getElementById('dashboard-logo');
+        try {
+            const savedLogo = localStorage.getItem('psn_dashboard_logo');
+            if (savedLogo) logoImg.src = savedLogo;
+        } catch (e) {}
+
+        document.getElementById('logo-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                logoImg.src = ev.target.result;
+                try {
+                    localStorage.setItem('psn_dashboard_logo', ev.target.result);
+                    initPWA();
+                    showToast("Logo & ikon aplikasi dikemas kini!", "success");
+                } catch (err) {
+                    showToast("Gambar terlalu besar untuk disimpan dalam memori.", "error");
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // ==========================================
+        // 4. DATA STATE & UTILITIES
+        // ==========================================
+        let allProjects = [];
+        let filteredProjects = [];
+        let dqLog = [];
+        let lastSheetMeta = { sheets: [], skipped: [] };
+        let filters = { tab: "ALL", lokasi: "ALL", kaedah: "ALL", status: "ALL", search: "" };
+        let charts = {};
+
+        const isEmpty = (v) => v === null || v === undefined || String(v).trim() === "" || String(v).trim() === "-";
+        const safeFloat = (v) => {
+            if (isEmpty(v)) return 0;
+            const n = parseFloat(String(v).replace(/RM\s?/gi, '').replace(/,/g, '').replace(/%/g, ''));
+            return isNaN(n) ? 0 : n;
+        };
+        const formatRM = (v) => {
+            if (isEmpty(v) && v !== 0) return "-";
+            const n = typeof v === "number" ? v : safeFloat(v);
+            return `RM ${n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        };
+
+        // Carian medan fleksibel merentas tab (PPUN, DE, Bekalan & Perkhidmatan, dll.)
+        const findField = (row, includePatterns, excludePatterns = []) => {
+            const keys = Object.keys(row);
+            for (const pat of includePatterns) {
+                const pUpper = pat.toUpperCase();
+                for (const k of keys) {
+                    const kUpper = k.toUpperCase();
+                    if (kUpper.indexOf(pUpper) !== -1) {
+                        const isExcluded = excludePatterns.some(ex => kUpper.indexOf(ex.toUpperCase()) !== -1);
+                        if (!isExcluded && !isEmpty(row[k])) {
+                            return row[k];
+                        }
+                    }
+                }
+            }
+            return null;
+        };
+
+        const getBadgeStyle = (status) => {
+            if (isEmpty(status)) return "bg-slate-100 text-slate-500";
+            const s = String(status).toUpperCase();
+            if (s.includes("SIAP") || s.includes("SELESAI") || s.includes("LULUS")) return "bg-emerald-100 text-emerald-700";
+            if (s.includes("PELAKSANAAN") || s.includes("AKTIF") || s.includes("SST") || s.includes("IKLAN")) return "bg-sky-100 text-sky-700";
+            if (s.includes("PERANCANGAN") || s.includes("CADANGAN")) return "bg-amber-100 text-amber-800";
+            if (s.includes("LEWAT") || s.includes("SAKIT") || s.includes("BATAL")) return "bg-rose-100 text-rose-700";
+            return "bg-indigo-100 text-indigo-700";
+        };
+
+        // Kod warna khusus untuk Amaran Jadual & Amaran Tamat Kontrak
+        const getAmaranStyle = (val) => {
+            if (isEmpty(val)) return "bg-slate-100 text-slate-400";
+            const s = String(val).toUpperCase();
+            if (s.includes("KRITIKAL") || s.includes("TAMAT") || s.includes("LEWAT") || s.includes("TERLEWAT")) {
+                return "bg-rose-100 text-rose-700 border border-rose-200";
+            }
+            if (s.includes("AMARAN") || s.includes("PERHATIAN") || s.includes("HAMPIR") || s.includes("SEGERA")) {
+                return "bg-amber-100 text-amber-800 border border-amber-200";
+            }
+            if (s.includes("SELAMAT") || s.includes("IKUT JADUAL")) {
+                return "bg-emerald-100 text-emerald-700 border border-emerald-200";
+            }
+            if (s.includes("TIADA REKOD")) {
+                return "bg-slate-100 text-slate-500";
+            }
+            return "bg-sky-100 text-sky-700";
+        };
+
+        // Seragamkan variasi ejaan lokasi kepada PSNKL, PSNCWU, atau PSNKL & PSNCWU
+        const normalizeLokasi = (raw) => {
+            if (isEmpty(raw)) return "Lain-lain";
+            const s = String(raw).toUpperCase().replace(/\s+/g, " ").trim();
+            const hasCWU = s.includes("PSNCWU") || s.includes("CWU") || s.includes("KEDAH");
+            const hasKL = s.includes("PSNKL") || s === "PSN" || s.includes("PSN ") || s.includes("PSN&") || s.includes("PSN/") || s.includes("KL");
+
+            if (hasKL && hasCWU) return "PSNKL & PSNCWU";
+            if (hasCWU) return "PSNCWU";
+            if (hasKL) return "PSNKL";
+            return String(raw).trim();
+        };
+
+        // Kenal pasti rekod khusus tab Bekalan & Perkhidmatan sahaja
+        const isBekalanPerkhidmatan = (p) => {
+            const t = String(p && p.sumberTab ? p.sumberTab : "").toUpperCase();
+            return t.includes("BEKALAN") || t.includes("PERKHIDMATAN");
+        };
+
+        // ==========================================
+        // 5. NORMALISASI DATA & SARINGAN
+        // ==========================================
+        function normalizeRows(rows) {
+            allProjects = [];
+            dqLog = [];
+            const seenKod = new Set();
+
+            rows.forEach((r, idx) => {
+                const sumberTab = r["SUMBER TAB"] || "Projek 2027";
+                const rawKod = findField(r, ["KOD PROJEK", "PROJECT ID", "NO. PPT", "NO PPT", "NO. RUJUKAN", "NO. KONTRAK", "KOD"], ["KOD OS", "OBJEK"]);
+                const bil = findField(r, ["BIL"]);
+                const kod = rawKod ? (String(rawKod).match(/^\d+$/) ? `PPT-${rawKod}` : String(rawKod).trim()) : `${sumberTab.substring(0, 4).toUpperCase()}-${bil || (idx + 1)}`;
+
+                const tajuk = findField(r, ["TAJUK PROJEK", "TAJUK PEROLEHAN", "NAMA PROJEK", "TAJUK", "PERIHAL", "BUTIRAN", "SKOP", "PROJEK", "PERKARA", "PROGRAM"]);
+                const rawLokasi = findField(r, ["LOKASI / UNIT", "LOKASI / BAHAGIAN", "LOKASI", "UNIT", "BAHAGIAN", "CAWANGAN"]);
+                const lokasi = normalizeLokasi(rawLokasi);
+                const pegawai = findField(r, ["PEGAWAI", "PIC", "PENYELIA"]);
+                const kaedah = findField(r, ["KAEDAH PEROLEHAN", "KAEDAH", "JENIS PEROLEHAN"]) || "Belum Ditetapkan";
+                const kontraktor = findField(r, ["KONTRAKTOR", "PEMBEKAL", "SYARIKAT", "VENDOR"]);
+
+                // Kewangan
+                const peruntukanAsal = safeFloat(findField(r, ["PERUNTUKAN ASAL", "ANGGARAN KOS", "ANGGARAN", "SILING", "PERUNTUKAN"], ["DIPINDA"]));
+                const peruntukanDipinda = safeFloat(findField(r, ["PERUNTUKAN DIPINDA", "DIPINDA"]));
+                const peruntukanEfektif = peruntukanDipinda > 0 ? peruntukanDipinda : peruntukanAsal;
+                const kosSebenar = safeFloat(findField(r, ["KOS SEBENAR", "NILAI KONTRAK", "NILAI SEBENAR", "HARGA KONTRAK"]));
+                const tanggungan = safeFloat(findField(r, ["TANGGUNGAN"]));
+                const penjimatan = safeFloat(findField(r, ["PENJIMATAN"]));
+                const belanja = safeFloat(findField(r, ["BELANJA / DIBAYAR", "PERBELANJAAN", "DIBAYAR", "BELANJA"], ["% BELANJA", "BAKI"]));
+                const rawBaki = findField(r, ["BAKI BELUM BAYAR", "BAKI"], ["BAKI HARI"]);
+                const baki = !isEmpty(rawBaki) ? safeFloat(rawBaki) : Math.max(0, (kosSebenar > 0 ? kosSebenar : peruntukanEfektif) - belanja);
+                const rawPct = findField(r, ["% BELANJA", "PERATUS BELANJA"]);
+                const pctBelanja = !isEmpty(rawPct) ? String(rawPct) : (peruntukanEfektif > 0 ? ((belanja / (kosSebenar > 0 ? kosSebenar : peruntukanEfektif)) * 100).toFixed(1) + "%" : "0.0%");
+
+                // Status & Tarikh
+                const statusProjek = findField(r, ["STATUS PROJEK", "STATUS PELAKSANAAN", "STATUS"], ["STATUS (PEROLEHAN", "STATUS PEROLEHAN"]) || "Perancangan";
+                const statusPerolehan = findField(r, ["STATUS (PEROLEHAN / KONTRAK)", "STATUS PEROLEHAN", "STATUS KONTRAK"]) || statusProjek;
+                const tarikhMula = findField(r, ["TARIKH MULA PROJEK", "TARIKH MULA KONTRAK BAHARU", "TARIKH MULA", "MULA"]);
+                const tarikhSiap = findField(r, ["TARIKH SIAP PROJEK", "TARIKH SIAP", "TARIKH TAMAT KONTRAK BAHARU", "TARIKH TAMAT", "SIAP"]);
+                const catatan = findField(r, ["CATATAN / UNJURAN", "CATATAN PANEL", "CATATAN", "UNJURAN", "ISU", "ULASAN"]);
+
+                // Medan Khusus Amaran Kontrak & Jadual (Hanya untuk Bekalan & Perkhidmatan)
+                const isBekalan = isBekalanPerkhidmatan({ sumberTab });
+                const jangkaanPelawaan = isBekalan ? findField(r, ["JANGKAAN PELAWAAN / SST", "JANGKAAN PELAWAAN", "PELAWAAN / SST"]) : null;
+                const amaranJadual = isBekalan ? findField(r, ["AMARAN JADUAL"]) : null;
+                const tarikhTamatKontrakLama = isBekalan ? findField(r, ["TARIKH TAMAT KONTRAK SEDIA ADA", "TAMAT KONTRAK SEDIA ADA", "TAMAT KONTRAK LAMA"]) : null;
+                const bakiHariKontrak = isBekalan ? findField(r, ["BAKI HARI (KONTRAK LAMA)", "BAKI HARI"]) : null;
+                const amaranTamatKontrak = isBekalan ? findField(r, ["AMARAN TAMAT KONTRAK", "AMARAN KONTRAK"]) : null;
+                const tempohBaru = isBekalan ? findField(r, ["TEMPOH BARU (BULAN)", "TEMPOH BARU"]) : null;
+
+                // Semakan Integriti Data
+                const issues = [];
+                const uniqueKey = `${sumberTab}::${kod}`;
+                if (seenKod.has(uniqueKey)) issues.push("Kod Projek / No. PPT duplikasi dalam tab yang sama");
+                seenKod.add(uniqueKey);
+
+                if (isEmpty(tajuk)) issues.push("Tajuk Projek kosong");
+                if (isEmpty(pegawai)) issues.push("Nama Pegawai / PIC belum diisi");
+                if (peruntukanEfektif <= 0) issues.push("Peruntukan / Anggaran Kos belum diisi");
+                if (isEmpty(kontraktor) && !String(statusProjek).toUpperCase().includes("PERANCANGAN")) {
+                    issues.push("Nama Kontraktor / Pembekal belum diisi");
+                }
+
+                if (issues.length > 0) {
+                    dqLog.push({ kod, tajuk: tajuk || "-", sumberTab, issues });
+                }
+
+                allProjects.push({
+                    sumberTab, kod, tajuk, lokasi, pegawai, kaedah, kontraktor,
+                    peruntukanAsal, peruntukanDipinda, peruntukanEfektif,
+                    kosSebenar, tanggungan, penjimatan, belanja, baki, pctBelanja,
+                    statusProjek, statusPerolehan, tarikhMula, tarikhSiap, catatan,
+                    jangkaanPelawaan, amaranJadual, tarikhTamatKontrakLama, bakiHariKontrak, amaranTamatKontrak, tempohBaru
+                });
+            });
+        }
+
+        function buildFilters() {
+            const tabs = new Set(), lokasis = new Set(), kaedahs = new Set(), statuses = new Set();
+            allProjects.forEach(p => {
+                if (!isEmpty(p.sumberTab)) tabs.add(p.sumberTab);
+                if (!isEmpty(p.lokasi)) lokasis.add(p.lokasi);
+                if (!isEmpty(p.kaedah)) kaedahs.add(p.kaedah);
+                if (!isEmpty(p.statusProjek)) statuses.add(p.statusProjek);
+            });
+
+            const populate = (id, set, current) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                while (el.options.length > 1) el.remove(1);
+                [...set].sort().forEach(v => el.add(new Option(v, v)));
+                el.value = [...set].includes(current) ? current : "ALL";
+            };
+
+            populate('f-tab', tabs, filters.tab);
+            populate('f-lokasi', lokasis, filters.lokasi);
+            populate('f-kaedah', kaedahs, filters.kaedah);
+            populate('f-status', statuses, filters.status);
+
+            renderTabChips([...tabs].sort());
+        }
+
+        function renderTabChips(tabList) {
+            const bar = document.getElementById('tab-chips-bar');
+            if (!bar) return;
+            const counts = {};
+            allProjects.forEach(p => { counts[p.sumberTab] = (counts[p.sumberTab] || 0) + 1; });
+
+            let html = `<button onclick="selectTabFilter('ALL')" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${filters.tab === 'ALL' ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-teal-300'}">Keseluruhan (${allProjects.length})</button>`;
+            tabList.forEach(t => {
+                const active = filters.tab === t;
+                html += `<button onclick="selectTabFilter('${t.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${active ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-teal-300'}">${t} (${counts[t] || 0})</button>`;
+            });
+            bar.innerHTML = html;
+        }
+
+        function selectTabFilter(tabVal) {
+            filters.tab = tabVal;
+            document.getElementById('f-tab').value = tabVal;
+            applyFilters();
+            const tabs = [...new Set(allProjects.map(p => p.sumberTab))].sort();
+            renderTabChips(tabs);
+        }
+
+        function applyFilters() {
+            const q = filters.search.toLowerCase().trim();
+            filteredProjects = allProjects.filter(p => {
+                const mTab = filters.tab === "ALL" || p.sumberTab === filters.tab;
+                const mLok = filters.lokasi === "ALL" || p.lokasi === filters.lokasi;
+                const mKae = filters.kaedah === "ALL" || p.kaedah === filters.kaedah;
+                const mSta = filters.status === "ALL" || p.statusProjek === filters.status;
+                const mSea = q === "" ||
+                    String(p.kod || "").toLowerCase().includes(q) ||
+                    String(p.tajuk || "").toLowerCase().includes(q) ||
+                    String(p.lokasi || "").toLowerCase().includes(q) ||
+                    String(p.kontraktor || "").toLowerCase().includes(q) ||
+                    String(p.sumberTab || "").toLowerCase().includes(q);
+                return mTab && mLok && mKae && mSta && mSea;
+            });
+            renderAll();
+        }
+
+        // ==========================================
+        // 6. RENDER MODUL-MODUL DASHBOARD
+        // ==========================================
+        function renderUtama() {
+            let cRancang = 0, cAktif = 0, cSiap = 0;
+            let sumAlloc = 0, sumKos = 0, sumBelanja = 0, sumBaki = 0, sumJimat = 0;
+            const mapKaedah = {}, mapTabAlloc = {};
+
+            filteredProjects.forEach(p => {
+                const s = String(p.statusProjek || "").toUpperCase();
+                if (s.includes("SIAP") || s.includes("SELESAI")) cSiap++;
+                else if (s.includes("PELAKSANAAN") || s.includes("AKTIF") || s.includes("KERJA")) cAktif++;
+                else cRancang++;
+
+                sumAlloc += p.peruntukanEfektif;
+                sumKos += p.kosSebenar;
+                sumBelanja += p.belanja;
+                sumBaki += p.baki;
+                sumJimat += p.penjimatan;
+
+                mapKaedah[p.kaedah] = (mapKaedah[p.kaedah] || 0) + 1;
+                mapTabAlloc[p.sumberTab] = (mapTabAlloc[p.sumberTab] || 0) + p.peruntukanEfektif;
+            });
+
+            document.getElementById('kpi-total').innerText = filteredProjects.length;
+            document.getElementById('kpi-rancang').innerText = cRancang;
+            document.getElementById('kpi-aktif').innerText = cAktif;
+            document.getElementById('kpi-siap').innerText = cSiap;
+
+            document.getElementById('kpi-alloc').innerText = formatRM(sumAlloc);
+            document.getElementById('kpi-kos').innerText = formatRM(sumKos);
+            document.getElementById('kpi-belanja').innerText = formatRM(sumBelanja);
+            document.getElementById('kpi-baki').innerText = formatRM(sumBaki);
+            document.getElementById('kpi-jimat').innerText = formatRM(sumJimat);
+
+            drawChart('chartKaedah', 'doughnut', Object.keys(mapKaedah), Object.values(mapKaedah), ['#0d9488', '#6366f1', '#f59e0b', '#0ea5e9', '#f43f5e'], 'Projek');
+            drawChart('chartKategori', 'bar', Object.keys(mapTabAlloc), Object.values(mapTabAlloc), '#0d9488', 'Peruntukan (RM)');
+
+            // Panel Amaran Kontrak & Jadual (Hanya untuk Bekalan & Perkhidmatan)
+            const contractItems = filteredProjects.filter(p => isBekalanPerkhidmatan(p) && (!isEmpty(p.amaranTamatKontrak) || !isEmpty(p.amaranJadual) || !isEmpty(p.tarikhTamatKontrakLama)));
+            const alertPanel = document.getElementById('contract-alert-panel');
+            if (contractItems.length > 0) {
+                alertPanel.classList.remove('hidden');
+                let cKritikal = 0, cAmaran = 0, cSelamat = 0, cJadual = 0;
+                const urgentList = [];
+
+                contractItems.forEach(p => {
+                    const ak = String(p.amaranTamatKontrak || "").toUpperCase();
+                    const aj = String(p.amaranJadual || "").toUpperCase();
+
+                    if (ak.includes("KRITIKAL") || ak.includes("TAMAT")) {
+                        cKritikal++;
+                        urgentList.push(p);
+                    } else if (ak.includes("AMARAN") || ak.includes("PERHATIAN") || ak.includes("HAMPIR")) {
+                        cAmaran++;
+                        urgentList.push(p);
+                    } else if (ak.includes("SELAMAT")) {
+                        cSelamat++;
+                    }
+
+                    if (aj && !aj.includes("IKUT JADUAL") && !aj.includes("TIADA REKOD")) {
+                        cJadual++;
+                    }
+                });
+
+                document.getElementById('alert-kritikal').innerText = cKritikal;
+                document.getElementById('alert-amaran').innerText = cAmaran;
+                document.getElementById('alert-selamat').innerText = cSelamat;
+                document.getElementById('alert-jadual').innerText = cJadual;
+
+                const listEl = document.getElementById('critical-contract-list');
+                if (urgentList.length > 0) {
+                    listEl.innerHTML = urgentList.slice(0, 6).map(p => `
+                        <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <span class="font-bold text-rose-800">${p.kod}</span>
+                                <span class="text-slate-700 font-medium ml-1.5">${p.tajuk || '-'}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                ${p.tarikhTamatKontrakLama ? `<span class="text-[11px] text-slate-600 bg-white px-2 py-0.5 rounded-md border border-slate-200">Tamat: <strong>${p.tarikhTamatKontrakLama}</strong></span>` : ''}
+                                ${p.bakiHariKontrak ? `<span class="text-[11px] font-bold text-rose-700">${p.bakiHariKontrak}</span>` : ''}
+                                <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranTamatKontrak)}">${p.amaranTamatKontrak}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    listEl.innerHTML = `<div class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 font-medium"><i class="fas fa-check-circle mr-1.5"></i> Tiada kontrak Bekalan & Perkhidmatan berstatus Kritikal atau Amaran buat masa ini.</div>`;
+                }
+            } else {
+                alertPanel.classList.add('hidden');
+            }
+        }
+
+        function renderJadual() {
+            document.getElementById('table-count').innerText = filteredProjects.length;
+            const tbody = document.getElementById('tbody-jadual');
+            tbody.innerHTML = '';
+
+            if (filteredProjects.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400 font-medium">Tiada rekod projek ditemui.</td></tr>`;
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            filteredProjects.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="px-4 py-3.5">
+                        <div class="font-bold text-xs text-teal-800">${p.kod}</div>
+                        <div class="text-[10px] font-semibold text-slate-400 mt-0.5">${p.sumberTab}</div>
+                    </td>
+                    <td class="px-4 py-3.5 text-xs text-slate-700 max-w-xs lg:whitespace-normal font-medium">${p.tajuk || '-'}</td>
+                    <td class="px-4 py-3.5 text-xs">
+                        <div class="font-bold text-slate-700">${p.lokasi}</div>
+                        <div class="text-[10px] text-slate-400">${p.pegawai || 'Pegawai belum diisi'}</div>
+                    </td>
+                    <td class="px-4 py-3.5 text-xs font-semibold text-slate-700">${p.kaedah}</td>
+                    <td class="px-4 py-3.5 text-xs font-mono font-bold text-right text-slate-800">${formatRM(p.peruntukanEfektif)}</td>
+                    <td class="px-4 py-3.5"><span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getBadgeStyle(p.statusProjek)}">${p.statusProjek}</span></td>
+                    <td class="px-4 py-3.5 text-xs text-slate-700 font-medium">${p.tarikhMula || '-'}</td>
+                    <td class="px-4 py-3.5 text-xs text-slate-700 font-medium">${p.tarikhSiap || '-'}</td>
+                    <td class="px-4 py-3.5 text-[11px] text-slate-500 max-w-[220px] truncate" title="${p.catatan || ''}">${p.catatan || '-'}</td>
+                `;
+                frag.appendChild(tr);
+            });
+            tbody.appendChild(frag);
+        }
+
+        function renderKewangan() {
+            const tbody = document.getElementById('tbody-kewangan');
+            tbody.innerHTML = '';
+
+            const sorted = [...filteredProjects].sort((a, b) => b.peruntukanEfektif - a.peruntukanEfektif);
+            const labels = [], dAlloc = [], dKos = [], dBelanja = [];
+            const frag = document.createDocumentFragment();
+
+            sorted.forEach((p, i) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="px-4 py-3">
+                        <div class="font-bold text-xs text-slate-800">${p.kod}</div>
+                        <div class="text-[10px] text-slate-400 max-w-[180px] truncate">${p.tajuk || '-'}</div>
+                    </td>
+                    <td class="px-4 py-3 text-right text-xs font-mono">${formatRM(p.peruntukanAsal)}</td>
+                    <td class="px-4 py-3 text-right text-xs font-mono text-slate-500">${p.peruntukanDipinda > 0 ? formatRM(p.peruntukanDipinda) : '-'}</td>
+                    <td class="px-4 py-3 text-right text-xs font-mono font-bold text-indigo-700">${p.kosSebenar > 0 ? formatRM(p.kosSebenar) : '-'}</td>
+                    <td class="px-4 py-3 text-right text-xs font-mono text-slate-500">${p.tanggungan > 0 ? formatRM(p.tanggungan) : '-'}</td>
+                    <td class="px-4 py-3 text-right text-xs font-mono text-cyan-700">${p.penjimatan > 0 ? formatRM(p.penjimatan) : '-'}</td>
+                    <td class="px-4 py-3 text-right text-xs font-mono font-bold text-emerald-600">${formatRM(p.belanja)}</td>
+                    <td class="px-4 py-3 text-right text-xs font-mono font-bold text-orange-600">${formatRM(p.baki)}</td>
+                    <td class="px-4 py-3 text-center text-xs font-black text-slate-700">${p.pctBelanja}</td>
+                `;
+                frag.appendChild(tr);
+
+                if (i < 15) {
+                    labels.push(p.kod);
+                    dAlloc.push(p.peruntukanEfektif);
+                    dKos.push(p.kosSebenar);
+                    dBelanja.push(p.belanja);
+                }
+            });
+            tbody.appendChild(frag);
+
+            if (charts['chartKewangan']) charts['chartKewangan'].destroy();
+            const ctx = document.getElementById('chartKewangan').getContext('2d');
+            charts['chartKewangan'] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Peruntukan', data: dAlloc, backgroundColor: '#cbd5e1', borderRadius: 4 },
+                        { label: 'Kos Sebenar', data: dKos, backgroundColor: '#6366f1', borderRadius: 4 },
+                        { label: 'Belanja / Dibayar', data: dBelanja, backgroundColor: '#10b981', borderRadius: 4 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderPerolehan() {
+            let cSH = 0, cLT = 0, cPT = 0, cT = 0;
+            let paKritikal = 0, paAmaran = 0, paSelamat = 0, paTiada = 0, hasContractAlerts = false;
+            const showKontrakCols = filteredProjects.some(p => isBekalanPerkhidmatan(p));
+
+            // Sembunyikan kolum amaran kontrak jika tiada rekod Bekalan & Perkhidmatan (cth: tapis DE / PPUN sahaja)
+            const tableEl = document.getElementById('table-perolehan');
+            if (tableEl) {
+                tableEl.classList.toggle('min-w-[1320px]', showKontrakCols);
+                tableEl.classList.toggle('min-w-[820px]', !showKontrakCols);
+                tableEl.querySelectorAll('th.col-kontrak-alert').forEach(th => {
+                    th.classList.toggle('hidden', !showKontrakCols);
+                });
+            }
+
+            const tbody = document.getElementById('tbody-perolehan');
+            tbody.innerHTML = '';
+            const frag = document.createDocumentFragment();
+
+            filteredProjects.forEach(p => {
+                const k = String(p.kaedah).toUpperCase();
+                if (k.includes("SEBUT")) cSH++;
+                else if (k.includes("LANTIKAN")) cLT++;
+                else if (k.includes("PEMBELIAN")) cPT++;
+                else cT++;
+
+                const isBekalan = isBekalanPerkhidmatan(p);
+                if (isBekalan && (!isEmpty(p.amaranTamatKontrak) || !isEmpty(p.amaranJadual) || !isEmpty(p.tarikhTamatKontrakLama))) {
+                    hasContractAlerts = true;
+                    const ak = String(p.amaranTamatKontrak || "").toUpperCase();
+                    if (ak.includes("KRITIKAL") || ak.includes("TAMAT")) paKritikal++;
+                    else if (ak.includes("AMARAN") || ak.includes("PERHATIAN") || ak.includes("HAMPIR")) paAmaran++;
+                    else if (ak.includes("SELAMAT")) paSelamat++;
+                    else paTiada++;
+                }
+
+                const hideCls = showKontrakCols ? '' : 'hidden';
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="px-4 py-3"><div class="font-bold text-xs text-slate-800">${p.kod}</div><div class="text-[10px] text-slate-500 max-w-[220px] truncate">${p.tajuk || '-'}</div></td>
+                    <td class="px-4 py-3 text-xs font-bold text-teal-700">${p.kaedah}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${p.kontraktor || '<span class="text-slate-400 italic">Belum dilantik</span>'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 text-xs text-slate-700 font-medium">${isBekalan ? (p.jangkaanPelawaan || '-') : '-'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3">${isBekalan && p.amaranJadual ? `<span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranJadual)}">${p.amaranJadual}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getBadgeStyle(p.statusPerolehan)}">${p.statusPerolehan}</span></td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 text-xs text-slate-700 font-medium">${isBekalan ? (p.tarikhTamatKontrakLama || '-') : '-'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 text-xs font-bold text-slate-700">${isBekalan ? (p.bakiHariKontrak || '-') : '-'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3">${isBekalan && p.amaranTamatKontrak ? `<span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranTamatKontrak)}">${p.amaranTamatKontrak}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
+                    <td class="px-4 py-3 text-xs text-slate-700 font-medium">${p.tarikhMula || '-'}</td>
+                    <td class="px-4 py-3 text-xs text-slate-700 font-medium">${p.tarikhSiap || '-'}</td>
+                    <td class="px-4 py-3 text-[11px] text-slate-600">${p.catatan || '-'}</td>
+                `;
+                frag.appendChild(tr);
+            });
+            tbody.appendChild(frag);
+
+            document.getElementById('p-sebutharga').innerText = cSH;
+            document.getElementById('p-lantikan').innerText = cLT;
+            document.getElementById('p-pembelian').innerText = cPT;
+            document.getElementById('p-tender').innerText = cT;
+
+            const strip = document.getElementById('perolehan-alert-strip');
+            if (strip) {
+                strip.classList.toggle('hidden', !hasContractAlerts);
+                document.getElementById('pa-kritikal').innerText = paKritikal;
+                document.getElementById('pa-amaran').innerText = paAmaran;
+                document.getElementById('pa-selamat').innerText = paSelamat;
+                document.getElementById('pa-tiada').innerText = paTiada;
+            }
+        }
+
+        function renderLokasi() {
+            const lokMap = {};
+            allProjects.forEach(p => { lokMap[p.lokasi] = (lokMap[p.lokasi] || 0) + 1; });
+
+            const listEl = document.getElementById('lokasi-list-container');
+            listEl.innerHTML = '';
+
+            const keys = Object.keys(lokMap).sort();
+            keys.forEach((lok, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full flex items-center justify-between px-3.5 py-2.5 text-xs lg:text-sm font-semibold text-slate-600 hover:bg-teal-50 hover:text-teal-700 rounded-xl transition-all";
+                btn.innerHTML = `<span><i class="fas fa-location-dot mr-2 text-teal-500"></i>${lok}</span><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[10px] font-bold">${lokMap[lok]}</span>`;
+                btn.onclick = () => loadLokasiDetail(lok, btn);
+                listEl.appendChild(btn);
+                if (idx === 0) loadLokasiDetail(lok, btn);
+            });
+        }
+
+        function loadLokasiDetail(lokName, btnEl) {
+            document.querySelectorAll('#lokasi-list-container button').forEach(b => b.classList.remove('bg-teal-100', 'text-teal-800'));
+            if (btnEl) btnEl.classList.add('bg-teal-100', 'text-teal-800');
+
+            const rows = allProjects.filter(p => p.lokasi === lokName);
+            const totalAlloc = rows.reduce((s, p) => s + p.peruntukanEfektif, 0);
+            const cont = document.getElementById('lokasi-detail-container');
+
+            let html = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+                    <h3 class="text-base lg:text-lg font-extrabold text-slate-800">${lokName} <span class="text-[11px] bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-full ml-1">${rows.length} Projek</span></h3>
+                    <div class="text-xs font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-lg">Jumlah: ${formatRM(totalAlloc)}</div>
+                </div>
+                <div class="space-y-3">
+            `;
+
+            rows.forEach(p => {
+                const isBekalan = isBekalanPerkhidmatan(p);
+                html += `
+                    <div class="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80 hover:border-teal-300 transition-colors">
+                        <div class="flex flex-col sm:flex-row justify-between items-start gap-2">
+                            <div>
+                                <div class="font-bold text-xs text-teal-800">${p.kod} <span class="text-[10px] font-semibold text-slate-500 ml-1">(${p.sumberTab})</span></div>
+                                <div class="text-xs text-slate-700 font-medium mt-0.5 leading-relaxed">${p.tajuk || '-'}</div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 shrink-0">
+                                <span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getBadgeStyle(p.statusProjek)}">${p.statusProjek}</span>
+                                ${isBekalan && p.amaranTamatKontrak && !String(p.amaranTamatKontrak).toUpperCase().includes("TIADA REKOD") ? `<span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranTamatKontrak)}">${p.amaranTamatKontrak}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] pt-2.5 mt-2.5 border-t border-slate-200/60">
+                            <div><span class="text-slate-400 block text-[9px] uppercase">Peruntukan</span><strong class="text-slate-800">${formatRM(p.peruntukanEfektif)}</strong></div>
+                            <div><span class="text-slate-400 block text-[9px] uppercase">Kaedah</span><strong class="text-slate-700">${p.kaedah}</strong></div>
+                            <div><span class="text-slate-400 block text-[9px] uppercase">Pegawai</span><strong class="text-slate-700">${p.pegawai || '-'}</strong></div>
+                            <div><span class="text-slate-400 block text-[9px] uppercase">Tarikh Mula</span><strong class="text-slate-700">${p.tarikhMula || '-'}</strong></div>
+                            <div><span class="text-slate-400 block text-[9px] uppercase">Tarikh Siap</span><strong class="text-slate-700">${p.tarikhSiap || '-'}</strong></div>
+                        </div>
+                        ${isBekalan && p.tarikhTamatKontrakLama ? `<div class="mt-2 text-[11px] text-slate-700 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 flex flex-wrap gap-3"><span><i class="fas fa-file-contract text-teal-600 mr-1"></i>Tamat Sedia Ada: <strong>${p.tarikhTamatKontrakLama}</strong></span>${p.bakiHariKontrak ? `<span>Baki Hari: <strong>${p.bakiHariKontrak}</strong></span>` : ''}</div>` : ''}
+                        ${p.catatan ? `<div class="mt-2 text-[11px] text-teal-800 bg-teal-50/80 px-2.5 py-1.5 rounded-lg border border-teal-100"><i class="fas fa-calendar-days mr-1"></i> ${p.catatan}</div>` : ''}
+                    </div>
+                `;
+            });
+            html += `</div>`;
+            cont.innerHTML = html;
+        }
+
+        function renderDQ() {
+            // Papar Status Imbasan Tab Google Sheets
+            const box = document.getElementById('sheet-status-box');
+            if (box) {
+                const sLoaded = lastSheetMeta.sheets || [];
+                const sSkipped = lastSheetMeta.skipped || [];
+                if (sLoaded.length === 0 && sSkipped.length === 0) {
+                    box.innerHTML = `<span class="text-slate-500">Mod pratonton / cache tempatan aktif. Tekan Sync (🔄) untuk menyemak senarai tab terkini.</span>`;
+                } else {
+                    let h = `<div class="flex flex-wrap gap-2">`;
+                    sLoaded.forEach(s => {
+                        h += `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold"><i class="fas fa-check-circle mr-1"></i>${s.sheet}: ${s.count} rekod (Baris tajuk ${s.headerRow})</span>`;
+                    });
+                    sSkipped.forEach(s => {
+                        h += `<span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-forward mr-1"></i>${s.sheet}: ${s.reason}</span>`;
+                    });
+                    h += `</div>`;
+                    box.innerHTML = h;
+                }
+            }
+
+            const summ = document.getElementById('dq-summary');
+            const tbody = document.getElementById('tbody-dq');
+            tbody.innerHTML = '';
+
+            if (dqLog.length === 0) {
+                summ.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-emerald-800 font-bold col-span-1 md:col-span-2 text-center text-sm"><i class="fas fa-check-circle mr-2"></i> Semua rekod 2027 lengkap dan bersih!</div>`;
+                tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-slate-400 text-xs">Tiada isu integriti data dikesan.</td></tr>`;
+                return;
+            }
+
+            summ.innerHTML = `
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-amber-800 font-bold text-center text-xs lg:text-sm"><i class="fas fa-clipboard-list text-2xl block mb-1"></i> MEDAN PERLU DILENGKAPKAN</div>
+                <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl text-slate-700 text-center font-bold text-lg flex items-center justify-center">${dqLog.length} Rekod Belum Lengkap</div>
+            `;
+
+            const frag = document.createDocumentFragment();
+            dqLog.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="px-4 py-3">
+                        <div class="font-bold text-xs text-slate-800">${item.kod}</div>
+                        <div class="text-[10px] text-slate-400 max-w-[160px] truncate">${item.sumberTab}</div>
+                    </td>
+                    <td class="px-4 py-3 text-xs text-amber-700 font-medium">
+                        <ul class="list-disc pl-4 space-y-0.5">${item.issues.map(i => `<li>${i}</li>`).join('')}</ul>
+                    </td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">PERLU ISI</span></td>
+                `;
+                frag.appendChild(tr);
+            });
+            tbody.appendChild(frag);
+        }
+
+        function drawChart(id, type, labels, data, colors, datasetLabel) {
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            if (charts[id]) charts[id].destroy();
+            charts[id] = new Chart(canvas.getContext('2d'), {
+                type,
+                data: {
+                    labels,
+                    datasets: [{
+                        label: datasetLabel,
+                        data,
+                        backgroundColor: colors,
+                        borderWidth: 0,
+                        borderRadius: type === 'bar' ? 6 : 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: type === 'doughnut',
+                            position: type === 'doughnut' && window.innerWidth > 768 ? 'right' : 'bottom',
+                            labels: { boxWidth: 10, font: { size: 10, family: "'Inter', sans-serif" } }
+                        }
+                    },
+                    scales: type === 'bar' ? {
+                        y: { beginAtZero: true },
+                        x: { grid: { display: false } }
+                    } : {}
+                }
+            });
+        }
+
+        function renderAll() {
+            renderUtama();
+            renderJadual();
+            renderKewangan();
+            renderPerolehan();
+            renderDQ();
+        }
+
+        // ==========================================
+        // 7. NAVIGASI TAB
+        // ==========================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                const isActive = b.getAttribute('data-tab') === tabId;
+                b.classList.toggle('bg-teal-600', isActive);
+                b.classList.toggle('text-white', isActive);
+                b.classList.toggle('shadow-lg', isActive);
+                b.classList.toggle('shadow-teal-500/30', isActive);
+                b.classList.toggle('text-slate-400', !isActive);
+                if (isActive) document.getElementById('page-title').innerText = b.innerText.trim();
+            });
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+                const isActive = b.getAttribute('data-tab') === tabId;
+                b.classList.toggle('text-teal-600', isActive);
+                b.classList.toggle('font-bold', isActive);
+                b.classList.toggle('text-slate-400', !isActive);
+                b.classList.toggle('font-medium', !isActive);
+            });
+
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            const el = document.getElementById(tabId);
+            if (el) el.classList.add('active');
+            document.getElementById('main-scroll-area').scrollTop = 0;
+        }
+
+        // ==========================================
+        // 8. CACHE-FIRST + LIVE API SYNC
+        // ==========================================
+        function loadFromCache() {
+            try {
+                const cached = localStorage.getItem(CACHE_KEY_2027);
+                const cachedTime = localStorage.getItem(CACHE_TIME_2027);
+                if (!cached) return false;
+                const rows = JSON.parse(cached);
+                if (!Array.isArray(rows) || rows.length === 0) return false;
+
+                normalizeRows(rows);
+                buildFilters();
+                applyFilters();
+                renderLokasi();
+
+                document.getElementById('mode-badge').innerText = "CACHE";
+                document.getElementById('last-updated').innerHTML = `<span class="text-cyan-400"><i class="fas fa-bolt text-[9px] mr-1"></i> DIMUAT PANTAS</span><br><span class="text-[9px] text-slate-400">${cachedTime || ''}</span>`;
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function fetchAPIData(isManual = false) {
+            const syncIcon = document.getElementById('sync-icon');
+            const badge = document.getElementById('mode-badge');
+            const lUpdate = document.getElementById('last-updated');
+            const banner = document.getElementById('preview-banner');
+
+            if (syncIcon) syncIcon.classList.add('fa-spin');
+            if (isManual) showToast("Menyegerak data terkini 2027...", "info");
+
+            try {
+                if (!APPS_SCRIPT_2027_URL) throw new Error("URL API 2027 belum ditetapkan");
+
+                const res = await fetch(APPS_SCRIPT_2027_URL + "?t=" + Date.now());
+                const result = await res.json();
+                if (result.status === "error") throw new Error(result.message);
+
+                const rows = result.data || [];
+                lastSheetMeta = { sheets: result.sheets || [], skipped: result.skipped || [] };
+
+                normalizeRows(rows);
+                buildFilters();
+                applyFilters();
+                renderLokasi();
+
+                const nowStr = new Date().toLocaleTimeString('en-GB');
+                try {
+                    localStorage.setItem(CACHE_KEY_2027, JSON.stringify(rows));
+                    localStorage.setItem(CACHE_TIME_2027, nowStr);
+                } catch (e) {}
+
+                banner.classList.add('hidden');
+                badge.innerText = "LIVE 2027";
+                badge.className = "text-[9px] bg-emerald-900/60 text-emerald-300 px-1.5 py-0.5 rounded font-bold";
+                lUpdate.innerHTML = `<span class="text-emerald-400"><i class="fas fa-circle text-[8px] mr-1 animate-pulse"></i> LIVE HARI INI</span><br><span class="text-[9px] text-slate-400">Kemas kini: ${nowStr}</span>`;
+
+                if (isManual) showToast(`Berjaya! ${rows.length} rekod 2027 disegerakkan.`, "success");
+
+            } catch (err) {
+                console.warn("Fallback ke data pratonton/cache:", err);
+                const hasData = allProjects.length > 0;
+                if (!hasData) {
+                    normalizeRows(SAMPLE_DATA_2027);
+                    buildFilters();
+                    applyFilters();
+                    renderLokasi();
+                    banner.classList.remove('hidden');
+                    badge.innerText = "PRATONTON";
+                    badge.className = "text-[9px] bg-amber-900/60 text-amber-300 px-1.5 py-0.5 rounded font-bold";
+                    lUpdate.innerHTML = `<span class="text-amber-400"><i class="fas fa-eye text-[9px] mr-1"></i> MOD PRATONTON</span>`;
+                } else if (isManual) {
+                    showToast("Gagal menyambung ke Google Sheets. Mengekalkan data sedia ada.", "error");
+                }
+            } finally {
+                if (syncIcon) syncIcon.classList.remove('fa-spin');
+            }
+        }
+
+        // ==========================================
+        // 9. INITIALIZATION
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initPWA();
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchTab(btn.getAttribute('data-tab'));
+                    if (window.innerWidth < 1024) toggleSidebar();
+                });
+            });
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchTab(btn.getAttribute('data-tab'));
+                });
+            });
+
+            document.querySelectorAll('.global-filter').forEach(sel => {
+                sel.addEventListener('change', (e) => {
+                    const key = e.target.id.replace('f-', '');
+                    filters[key] = e.target.value;
+                    applyFilters();
+                    if (key === 'tab') {
+                        const tabs = [...new Set(allProjects.map(p => p.sumberTab))].sort();
+                        renderTabChips(tabs);
+                    }
+                });
+            });
+
+            document.getElementById('search-project').addEventListener('input', (e) => {
+                filters.search = e.target.value;
+                applyFilters();
+            });
+
+            loadFromCache();
+            fetchAPIData(false);
+        });
+    </script>
+</body>
+</html>
