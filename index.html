@@ -376,18 +376,18 @@
                         </div>
                     </div>
                     <div class="flex-1 overflow-auto" style="-webkit-overflow-scrolling: touch;">
-                        <table class="w-full text-sm text-left whitespace-nowrap lg:whitespace-normal min-w-[1120px]">
-                            <thead class="text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm z-10">
+                        <table class="w-full text-sm text-left min-w-[1160px] border-collapse">
+                            <thead class="text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm z-10 whitespace-nowrap">
                                 <tr>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Kod Projek</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Tajuk Projek</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Lokasi / Pegawai</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Kaedah</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right">Peruntukan (RM)</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Status Projek</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Mula</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Siap</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Catatan / Unjuran</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-36">Kod Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 min-w-[280px] max-w-[360px]">Tajuk Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-36">Lokasi / Pegawai</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-32">Kaedah</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 text-right w-36">Peruntukan (RM)</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-32">Status Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-28">Tarikh Mula</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 w-28">Tarikh Siap</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 min-w-[220px]">Catatan / Unjuran</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody-jadual" class="divide-y divide-slate-100"></tbody>
@@ -473,10 +473,10 @@
 
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto max-h-[520px]" style="-webkit-overflow-scrolling: touch;">
-                        <table id="table-perolehan" class="w-full text-sm text-left whitespace-nowrap min-w-[1320px]">
-                            <thead class="text-[10px] lg:text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm">
+                        <table id="table-perolehan" class="w-full text-sm text-left min-w-[1360px] border-collapse">
+                            <thead class="text-[10px] lg:text-[11px] font-bold text-slate-500 bg-slate-50 uppercase tracking-wider sticky top-0 shadow-sm whitespace-nowrap">
                                 <tr>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Kod & Tajuk Projek</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 min-w-[240px]">Kod & Tajuk Projek</th>
                                     <th class="px-4 py-3.5 border-b border-slate-200">Kaedah Perolehan</th>
                                     <th class="px-4 py-3.5 border-b border-slate-200">Kontraktor</th>
                                     <th class="col-kontrak-alert px-4 py-3.5 border-b border-slate-200">Jangkaan Pelawaan / SST</th>
@@ -487,7 +487,7 @@
                                     <th class="col-kontrak-alert px-4 py-3.5 border-b border-slate-200">Amaran Tamat Kontrak</th>
                                     <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Mula</th>
                                     <th class="px-4 py-3.5 border-b border-slate-200">Tarikh Siap</th>
-                                    <th class="px-4 py-3.5 border-b border-slate-200">Catatan / Unjuran</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-200 min-w-[220px]">Catatan / Unjuran</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody-perolehan" class="divide-y divide-slate-100"></tbody>
@@ -623,11 +623,9 @@
 
         function initPWA() {
             try {
-                // Ikon sandaran (fallback) jika fail gambar logo tidak ditemui
                 const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><text x="256" y="235" font-family="Arial, sans-serif" font-weight="900" font-size="145" fill="#ffffff" text-anchor="middle">PSN</text><text x="256" y="340" font-family="Arial, sans-serif" font-weight="700" font-size="64" fill="#ccfbf1" text-anchor="middle">PROJEK 27</text></svg>`;
                 const fallbackIconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
 
-                // Cuba jana ikon aplikasi segi empat rasmi daripada logo Jata Negara & PSN
                 let logoSource = "Twin Logo (Main Version)_2.png";
                 try {
                     const savedLogo = localStorage.getItem('psn_dashboard_logo');
@@ -644,7 +642,6 @@
                         canvas.height = size;
                         const ctx = canvas.getContext('2d');
 
-                        // Latar putih kemas supaya lencana Jata Negara & logo PSN jelas dan tidak terpotong
                         ctx.fillStyle = "#ffffff";
                         ctx.fillRect(0, 0, size, size);
 
@@ -661,7 +658,6 @@
                         const pngIconUrl = canvas.toDataURL("image/png");
                         applyPwaManifest(pngIconUrl, "image/png");
                     } catch (canvasErr) {
-                        // Jika kanvas disekat (cth: buka terus dari fail tempatan), guna URL gambar terus
                         const absUrl = new URL(logoSource, window.location.href).href;
                         applyPwaManifest(absUrl, "image/png");
                     }
@@ -1092,21 +1088,21 @@
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50 transition-colors";
                 tr.innerHTML = `
-                    <td class="px-4 py-3.5">
+                    <td class="px-4 py-3.5 align-top whitespace-nowrap">
                         <div class="font-bold text-xs text-teal-800">${p.kod}</div>
                         <div class="text-[10px] font-semibold text-slate-400 mt-0.5">${p.sumberTab}</div>
                     </td>
-                    <td class="px-4 py-3.5 text-xs text-slate-700 max-w-xs lg:whitespace-normal font-medium">${p.tajuk || '-'}</td>
-                    <td class="px-4 py-3.5 text-xs">
+                    <td class="px-4 py-3.5 align-top text-xs text-slate-700 min-w-[280px] max-w-[360px] whitespace-normal break-words leading-relaxed font-medium">${p.tajuk || '-'}</td>
+                    <td class="px-4 py-3.5 align-top text-xs whitespace-nowrap">
                         <div class="font-bold text-slate-700">${p.lokasi}</div>
                         <div class="text-[10px] text-slate-400">${p.pegawai || 'Pegawai belum diisi'}</div>
                     </td>
-                    <td class="px-4 py-3.5 text-xs font-semibold text-slate-700">${p.kaedah}</td>
-                    <td class="px-4 py-3.5 text-xs font-mono font-bold text-right text-slate-800">${formatRM(p.peruntukanEfektif)}</td>
-                    <td class="px-4 py-3.5"><span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getBadgeStyle(p.statusProjek)}">${p.statusProjek}</span></td>
-                    <td class="px-4 py-3.5 text-xs text-slate-700 font-medium">${p.tarikhMula || '-'}</td>
-                    <td class="px-4 py-3.5 text-xs text-slate-700 font-medium">${p.tarikhSiap || '-'}</td>
-                    <td class="px-4 py-3.5 text-[11px] text-slate-500 max-w-[220px] truncate" title="${p.catatan || ''}">${p.catatan || '-'}</td>
+                    <td class="px-4 py-3.5 align-top text-xs font-semibold text-slate-700 whitespace-nowrap">${p.kaedah}</td>
+                    <td class="px-4 py-3.5 align-top text-xs font-mono font-bold text-right text-slate-800 whitespace-nowrap">${formatRM(p.peruntukanEfektif)}</td>
+                    <td class="px-4 py-3.5 align-top whitespace-nowrap"><span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getBadgeStyle(p.statusProjek)}">${p.statusProjek}</span></td>
+                    <td class="px-4 py-3.5 align-top text-xs text-slate-700 font-medium whitespace-nowrap">${p.tarikhMula || '-'}</td>
+                    <td class="px-4 py-3.5 align-top text-xs text-slate-700 font-medium whitespace-nowrap">${p.tarikhSiap || '-'}</td>
+                    <td class="px-4 py-3.5 align-top text-[11px] text-slate-500 min-w-[220px] max-w-[300px] whitespace-normal break-words leading-relaxed">${p.catatan || '-'}</td>
                 `;
                 frag.appendChild(tr);
             });
@@ -1173,8 +1169,8 @@
             // Sembunyikan kolum amaran kontrak jika tiada rekod Bekalan & Perkhidmatan (cth: tapis DE / PPUN sahaja)
             const tableEl = document.getElementById('table-perolehan');
             if (tableEl) {
-                tableEl.classList.toggle('min-w-[1320px]', showKontrakCols);
-                tableEl.classList.toggle('min-w-[820px]', !showKontrakCols);
+                tableEl.classList.toggle('min-w-[1360px]', showKontrakCols);
+                tableEl.classList.toggle('min-w-[860px]', !showKontrakCols);
                 tableEl.querySelectorAll('th.col-kontrak-alert').forEach(th => {
                     th.classList.toggle('hidden', !showKontrakCols);
                 });
@@ -1205,18 +1201,21 @@
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50";
                 tr.innerHTML = `
-                    <td class="px-4 py-3"><div class="font-bold text-xs text-slate-800">${p.kod}</div><div class="text-[10px] text-slate-500 max-w-[220px] truncate">${p.tajuk || '-'}</div></td>
-                    <td class="px-4 py-3 text-xs font-bold text-teal-700">${p.kaedah}</td>
-                    <td class="px-4 py-3 text-xs text-slate-600">${p.kontraktor || '<span class="text-slate-400 italic">Belum dilantik</span>'}</td>
-                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 text-xs text-slate-700 font-medium">${isBekalan ? (p.jangkaanPelawaan || '-') : '-'}</td>
-                    <td class="col-kontrak-alert ${hideCls} px-4 py-3">${isBekalan && p.amaranJadual ? `<span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranJadual)}">${p.amaranJadual}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
-                    <td class="px-4 py-3"><span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getBadgeStyle(p.statusPerolehan)}">${p.statusPerolehan}</span></td>
-                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 text-xs text-slate-700 font-medium">${isBekalan ? (p.tarikhTamatKontrakLama || '-') : '-'}</td>
-                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 text-xs font-bold text-slate-700">${isBekalan ? (p.bakiHariKontrak || '-') : '-'}</td>
-                    <td class="col-kontrak-alert ${hideCls} px-4 py-3">${isBekalan && p.amaranTamatKontrak ? `<span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranTamatKontrak)}">${p.amaranTamatKontrak}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
-                    <td class="px-4 py-3 text-xs text-slate-700 font-medium">${p.tarikhMula || '-'}</td>
-                    <td class="px-4 py-3 text-xs text-slate-700 font-medium">${p.tarikhSiap || '-'}</td>
-                    <td class="px-4 py-3 text-[11px] text-slate-600">${p.catatan || '-'}</td>
+                    <td class="px-4 py-3 align-top min-w-[240px] max-w-[300px] whitespace-normal break-words">
+                        <div class="font-bold text-xs text-slate-800">${p.kod}</div>
+                        <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${p.tajuk || '-'}</div>
+                    </td>
+                    <td class="px-4 py-3 align-top text-xs font-bold text-teal-700 whitespace-nowrap">${p.kaedah}</td>
+                    <td class="px-4 py-3 align-top text-xs text-slate-600 whitespace-nowrap">${p.kontraktor || '<span class="text-slate-400 italic">Belum dilantik</span>'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 align-top text-xs text-slate-700 font-medium whitespace-nowrap">${isBekalan ? (p.jangkaanPelawaan || '-') : '-'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 align-top whitespace-nowrap">${isBekalan && p.amaranJadual ? `<span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranJadual)}">${p.amaranJadual}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
+                    <td class="px-4 py-3 align-top whitespace-nowrap"><span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getBadgeStyle(p.statusPerolehan)}">${p.statusPerolehan}</span></td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 align-top text-xs text-slate-700 font-medium whitespace-nowrap">${isBekalan ? (p.tarikhTamatKontrakLama || '-') : '-'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 align-top text-xs font-bold text-slate-700 whitespace-nowrap">${isBekalan ? (p.bakiHariKontrak || '-') : '-'}</td>
+                    <td class="col-kontrak-alert ${hideCls} px-4 py-3 align-top whitespace-nowrap">${isBekalan && p.amaranTamatKontrak ? `<span class="px-2.5 py-1 text-[10px] font-bold rounded-full ${getAmaranStyle(p.amaranTamatKontrak)}">${p.amaranTamatKontrak}</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
+                    <td class="px-4 py-3 align-top text-xs text-slate-700 font-medium whitespace-nowrap">${p.tarikhMula || '-'}</td>
+                    <td class="px-4 py-3 align-top text-xs text-slate-700 font-medium whitespace-nowrap">${p.tarikhSiap || '-'}</td>
+                    <td class="px-4 py-3 align-top text-[11px] text-slate-600 min-w-[220px] max-w-[300px] whitespace-normal break-words leading-relaxed">${p.catatan || '-'}</td>
                 `;
                 frag.appendChild(tr);
             });
@@ -1302,7 +1301,6 @@
         }
 
         function renderDQ() {
-            // Papar Status Imbasan Tab Google Sheets
             const box = document.getElementById('sheet-status-box');
             if (box) {
                 const sLoaded = lastSheetMeta.sheets || [];
