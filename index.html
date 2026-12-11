@@ -573,8 +573,8 @@
         // 1. KONFIGURASI API 2027 (SAMBUNGAN LIVE)
         // ==========================================
         const APPS_SCRIPT_2027_URL = "https://script.google.com/macros/s/AKfycbwkdHy2IFawOvOkO35UTpv1zu493bJFUlaKzekepmzzwG0okY2XOL823gm5T2Hh2f6V/exec";
-        const CACHE_KEY_2027 = "psn_2027_cache_v3";
-        const CACHE_TIME_2027 = "psn_2027_cache_time_v3";
+        const CACHE_KEY_2027 = "psn_2027_cache_v4";
+        const CACHE_TIME_2027 = "psn_2027_cache_time_v4";
 
         // DATA PRATONTON AWAL (Fallback jika sambungan langsung tidak tersedia)
         const SAMPLE_DATA_2027 = [
@@ -757,6 +757,7 @@
         let filteredProjects = [];
         let dqLog = [];
         let lastSheetMeta = { sheets: [], skipped: [] };
+        let tabColumnsMap = {};
         let filters = { tab: "ALL", lokasi: "ALL", kaedah: "ALL", status: "ALL", search: "" };
         let charts = {};
 
@@ -844,7 +845,70 @@
         function normalizeRows(rows) {
             allProjects = [];
             dqLog = [];
+            tabColumnsMap = {};
             const seenKod = new Set();
+
+            // Analisis kekerapan teks panjang bagi setiap tab untuk membezakan
+            // lajur Projek Induk (berulang) vs Sub-Projek (unik bagi setiap baris)
+            const tabColStats = {};
+            const strictNonTitleCols = [
+                "SUMBER TAB", "BIL", "STATUS", "TARIKH", "KAEDAH", "LOKASI",
+                "PEGAWAI", "PIC", "KONTRAKTOR", "PEMBEKAL", "SYARIKAT", "VENDOR",
+                "PERUNTUKAN", "ANGGARAN", "SILING", "KOS", "NILAI", "TANGGUNGAN",
+                "PENJIMATAN", "BELANJA", "BAKI", "AMARAN", "CATATAN", "UNJURAN",
+                "ULASAN", "ISU", "TEMPOH", "JANGKAAN", "VOT", "OBJEK"
+            ];
+
+            rows.forEach((r) => {
+                const tab = r["SUMBER TAB"] || "Projek 2027";
+                if (!tabColStats[tab]) tabColStats[tab] = {};
+                if (!tabColumnsMap[tab]) tabColumnsMap[tab] = [];
+
+                Object.keys(r).forEach((k) => {
+                    if (k !== "SUMBER TAB" && !tabColumnsMap[tab].includes(k)) {
+                        tabColumnsMap[tab].push(k);
+                    }
+                    if (isEmpty(r[k])) return;
+                    const kUp = k.toUpperCase();
+                    if (strictNonTitleCols.some(ex => kUp.indexOf(ex) !== -1)) return;
+
+                    const val = String(r[k]).trim();
+                    if (!tabColStats[tab][k]) {
+                        tabColStats[tab][k] = { distinct: new Set(), totalLen: 0, count: 0 };
+                    }
+                    tabColStats[tab][k].distinct.add(val);
+                    tabColStats[tab][k].totalLen += val.length;
+                    tabColStats[tab][k].count++;
+                });
+            });
+
+            // Pilih lajur Sub-Projek & Projek Induk terbaik bagi setiap tab
+            const tabTitleMapping = {};
+            Object.keys(tabColStats).forEach((tab) => {
+                const cols = Object.keys(tabColStats[tab]).map((k) => {
+                    const st = tabColStats[tab][k];
+                    const avgLen = st.count > 0 ? st.totalLen / st.count : 0;
+                    const kUp = k.toUpperCase();
+                    const isSubHint = ["SUB", "PECAHAN", "PEROLEHAN", "PERIHAL", "BUTIRAN", "SKOP", "KOMPONEN", "AKTIVITI", "PAKEJ", "KETERANGAN", "DESKRIPSI", "ITEM", "PERINCIAN"].some(w => kUp.indexOf(w) !== -1);
+                    const isIndukHint = kUp.indexOf("INDUK") !== -1;
+                    return { key: k, distinctCount: st.distinct.size, avgLen, count: st.count, isSubHint, isIndukHint };
+                }).filter(c => c.avgLen >= 18);
+
+                if (cols.length >= 2) {
+                    cols.sort((a, b) => {
+                        if (a.isIndukHint !== b.isIndukHint) return a.isIndukHint ? 1 : -1;
+                        if (b.distinctCount !== a.distinctCount) return b.distinctCount - a.distinctCount;
+                        if (a.isSubHint !== b.isSubHint) return a.isSubHint ? -1 : 1;
+                        return b.avgLen - a.avgLen;
+                    });
+                    tabTitleMapping[tab] = {
+                        subKey: cols[0].key,
+                        indukKey: cols[cols.length - 1].key
+                    };
+                } else if (cols.length === 1) {
+                    tabTitleMapping[tab] = { subKey: cols[0].key, indukKey: null };
+                }
+            });
 
             rows.forEach((r, idx) => {
                 const sumberTab = r["SUMBER TAB"] || "Projek 2027";
@@ -852,53 +916,17 @@
                 const bil = findField(r, ["BIL"]);
                 const kod = rawKod ? (String(rawKod).match(/^\d+$/) ? `PPT-${rawKod}` : String(rawKod).trim()) : `${sumberTab.substring(0, 4).toUpperCase()}-${bil || (idx + 1)}`;
 
-                // Pengesanan pintar Sub-Projek vs Projek Induk (khusus untuk tab Projek DE 2027 yang mempunyai 2 lajur tajuk)
-                const titleExclude = [
-                    "KOD", "STATUS", "TARIKH", "KAEDAH", "NO.", "NO ", "BIL", "LOKASI", "UNIT",
-                    "PEGAWAI", "PIC", "KONTRAKTOR", "PEMBEKAL", "SYARIKAT", "VENDOR",
-                    "PERUNTUKAN", "ANGGARAN", "SILING", "KOS", "NILAI", "TANGGUNGAN",
-                    "PENJIMATAN", "BELANJA", "BAKI", "AMARAN", "CATATAN", "UNJURAN",
-                    "TEMPOH", "JANGKAAN", "SUMBER TAB", "VOT", "OBJEK", "BAHAGIAN", "CAWANGAN"
-                ];
-                const subKeywords = [
-                    "SUB PROJEK", "SUB-PROJEK", "SUBPROJEK", "TAJUK SUB", "NAMA SUB",
-                    "PECAHAN", "TAJUK PEROLEHAN", "NAMA PEROLEHAN", "PEROLEHAN",
-                    "PERIHAL", "BUTIRAN", "SKOP", "KOMPONEN", "AKTIVITI", "PAKEJ",
-                    "KETERANGAN", "DESKRIPSI", "ITEM", "KERJA"
-                ];
-                const mainKeywords = [
-                    "TAJUK PROJEK", "NAMA PROJEK", "TAJUK", "NAMA", "PROJEK", "PERKARA", "PROGRAM"
-                ];
+                // Gunakan pemetaan Sub-Projek pintar dahulu, dengan sandaran kepada carian medan biasa
+                const titleMap = tabTitleMapping[sumberTab];
+                let tajuk = (titleMap && titleMap.subKey && !isEmpty(r[titleMap.subKey]))
+                    ? String(r[titleMap.subKey]).trim()
+                    : findField(r, ["SUB PROJEK", "SUB-PROJEK", "TAJUK PEROLEHAN", "PERIHAL", "BUTIRAN", "SKOP", "TAJUK PROJEK", "NAMA PROJEK", "TAJUK", "NAMA", "PROJEK"], ["KOD", "STATUS", "TARIKH", "KAEDAH", "LOKASI", "PEGAWAI", "KONTRAKTOR"]);
 
-                const titleCandidates = [];
-                Object.keys(r).forEach((k) => {
-                    if (isEmpty(r[k])) return;
-                    const kUp = k.toUpperCase();
-                    if (titleExclude.some(ex => kUp.indexOf(ex) !== -1)) return;
-                    const isIndukKey = kUp.indexOf("INDUK") !== -1;
-                    const isSubKey = !isIndukKey && subKeywords.some(kw => kUp.indexOf(kw) !== -1);
-                    const isMainKey = isIndukKey || mainKeywords.some(kw => kUp.indexOf(kw) !== -1);
-                    if (isSubKey || isMainKey) {
-                        titleCandidates.push({ key: k, val: String(r[k]).trim(), isIndukKey, isSubKey });
-                    }
-                });
+                let projekInduk = (titleMap && titleMap.indukKey && !isEmpty(r[titleMap.indukKey]))
+                    ? String(r[titleMap.indukKey]).trim()
+                    : findField(r, ["PROJEK INDUK", "TAJUK INDUK", "NAMA INDUK", "INDUK"]);
 
-                let tajuk = null;
-                let projekInduk = findField(r, ["PROJEK INDUK", "TAJUK INDUK", "NAMA INDUK", "INDUK"]);
-
-                if (titleCandidates.length >= 2) {
-                    // Jika ada 2 atau lebih lajur tajuk (cth: Projek Induk + Sub-Projek dalam tab DE), utamakan lajur Sub-Projek / lajur kedua
-                    const subCand = titleCandidates.find(c => c.isSubKey) || titleCandidates[titleCandidates.length - 1];
-                    const indukCand = titleCandidates.find(c => c.key !== subCand.key && (c.isIndukKey || !c.isSubKey)) || titleCandidates[0];
-                    tajuk = subCand.val;
-                    if (!projekInduk && indukCand && indukCand.val !== tajuk) {
-                        projekInduk = indukCand.val;
-                    }
-                } else if (titleCandidates.length === 1) {
-                    tajuk = titleCandidates[0].val;
-                } else {
-                    tajuk = projekInduk;
-                }
+                if (!tajuk && projekInduk) tajuk = projekInduk;
 
                 const rawLokasi = findField(r, ["LOKASI / UNIT", "LOKASI / BAHAGIAN", "LOKASI", "UNIT", "BAHAGIAN", "CAWANGAN"]);
                 const lokasi = normalizeLokasi(rawLokasi);
@@ -1361,7 +1389,8 @@
                 } else {
                     let h = `<div class="flex flex-wrap gap-2">`;
                     sLoaded.forEach(s => {
-                        h += `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold"><i class="fas fa-check-circle mr-1"></i>${s.sheet}: ${s.count} rekod (Baris tajuk ${s.headerRow})</span>`;
+                        const cols = tabColumnsMap[s.sheet] ? `<div class="text-[10px] text-slate-500 mt-1 font-normal">Lajur dikesan: ${tabColumnsMap[s.sheet].join(', ')}</div>` : '';
+                        h += `<div class="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold"><i class="fas fa-check-circle mr-1"></i>${s.sheet}: ${s.count} rekod (Baris tajuk ${s.headerRow})${cols}</div>`;
                     });
                     sSkipped.forEach(s => {
                         h += `<span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-forward mr-1"></i>${s.sheet}: ${s.reason}</span>`;
